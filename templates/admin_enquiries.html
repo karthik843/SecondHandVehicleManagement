@@ -1,0 +1,93 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Customer Enquiries</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <h1>Customer Enquiries</h1>
+        <p>Manage customer enquiries</p>
+    </header>
+
+    <div class="container">
+
+        <h2>All Enquiries</h2>
+
+        {% if enquiries %}
+
+        <table border="1" cellpadding="10" cellspacing="0" width="100%">
+
+            <tr>
+                <th>ID</th>
+                <th>Customer</th>
+                <th>Phone</th>
+                <th>Vehicle</th>
+                <th>Message</th>
+                <th>Date</th>
+                <th>Status</th>
+            </tr>
+
+            {% for enquiry in enquiries %}
+
+            <tr>
+                <td>{{ enquiry.id }}</td>
+                <td>{{ enquiry.customer_name }}</td>
+                <td>{{ enquiry.phone }}</td>
+                <td>{{ enquiry.brand }} {{ enquiry.model }}</td>
+                <td>{{ enquiry.message }}</td>
+                <td>{{ enquiry.created_at }}</td>
+                <td>
+    <form method="POST"
+          action="{{ url_for('update_enquiry_status', enquiry_id=enquiry.id) }}">
+
+        <select name="status">
+            <option value="New"
+                {% if enquiry.status == 'New' %}selected{% endif %}>
+                New
+            </option>
+
+            <option value="Contacted"
+                {% if enquiry.status == 'Contacted' %}selected{% endif %}>
+                Contacted
+            </option>
+
+            <option value="Closed"
+                {% if enquiry.status == 'Closed' %}selected{% endif %}>
+                Closed
+            </option>
+        </select>
+
+        <button type="submit">Update</button>
+
+    </form>
+</td>
+            </tr>
+
+            {% endfor %}
+
+        </table>
+
+        {% else %}
+
+        <p>No customer enquiries found.</p>
+
+        {% endif %}
+
+        <br>
+
+        <a href="{{ url_for('admin_dashboard') }}">
+            Back to Dashboard
+        </a>
+
+    </div>
+
+</body>
+</html>

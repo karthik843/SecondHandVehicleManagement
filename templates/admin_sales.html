@@ -1,0 +1,57 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Sales and Profit Dashboard</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <h1>Sales and Profit Dashboard</h1>
+        <p>Showroom Business Overview</p>
+    </header>
+
+    <div class="container">
+
+        <h2>Business Summary</h2>
+
+        <div class="vehicle-card">
+
+            <h3>Total Vehicles: {{ total_vehicles }}</h3>
+
+            <h3>Available Vehicles: {{ available_vehicles }}</h3>
+
+            <h3>Sold Vehicles: {{ sold_vehicles }}</h3>
+
+            <hr>
+
+            <h3>Total Purchase Value:
+                ₹{{ total_purchase }}
+            </h3>
+
+            <h3>Total Sales Value:
+                ₹{{ total_sales }}
+            </h3>
+
+            <h2>Total Profit:
+                ₹{{ total_profit }}
+            </h2>
+
+        </div>
+
+        <br>
+
+        <a href="{{ url_for('admin_dashboard') }}">
+            Back to Admin Dashboard
+        </a>
+
+    </div>
+
+</body>
+</html>

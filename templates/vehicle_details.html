@@ -1,0 +1,99 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Vehicle Details</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <h1>{{ vehicle.brand }} {{ vehicle.model }}</h1>
+        <p>Complete Vehicle Information</p>
+    </header>
+
+    <div class="container">
+
+        <div class="vehicle-card">
+
+            <h2>Vehicle Details</h2>
+
+            <p><strong>Brand:</strong> {{ vehicle.brand }}</p>
+            <p><strong>Model:</strong> {{ vehicle.model }}</p>
+            <p><strong>Year:</strong> {{ vehicle.manufacturing_year }}</p>
+            <p><strong>Kilometers:</strong> {{ vehicle.kilometers_driven }} km</p>
+            <p><strong>Fuel Type:</strong> {{ vehicle.fuel_type }}</p>
+            <p><strong>Location:</strong> {{ vehicle.location }}</p>
+
+            <p class="price">
+                Selling Price: ₹{{ vehicle.selling_price }}
+            </p>
+
+            <h3>Description</h3>
+            <p>{{ vehicle.description }}</p>
+
+            <h3>Vehicle Photos</h3>
+
+            {% for image in images %}
+                <img
+                    src="{{ url_for('static', filename='uploads/' + image.image_filename) }}"
+                    alt="Vehicle photo"
+                    class="vehicle-image"
+                >
+            {% else %}
+                <p>No photos available.</p>
+            {% endfor %}
+
+            <br><br>
+
+<hr>
+
+<h2>Interested in this Vehicle?</h2>
+<p>Fill in your details. Our showroom team will contact you.</p>
+
+<form method="POST"
+      action="{{ url_for('submit_enquiry', vehicle_id=vehicle.id) }}">
+
+    <label>Your Name:</label>
+    <input type="text"
+           name="customer_name"
+           placeholder="Enter your name"
+           required>
+
+    <br><br>
+
+    <label>Phone Number:</label>
+    <input type="tel"
+           name="phone"
+           placeholder="Enter your phone number"
+           pattern="[0-9]{10}"
+           maxlength="10"
+           required>
+
+    <br><br>
+
+    <label>Message:</label>
+    <textarea name="message"
+              placeholder="I'm interested in this vehicle..."
+              rows="4"></textarea>
+
+    <br><br>
+
+    <button type="submit">Submit Enquiry</button>
+
+</form>
+
+
+            <a href="{{ url_for('home') }}">Back to Home</a>
+
+        </div>
+
+    </div>
+
+</body>
+</html>

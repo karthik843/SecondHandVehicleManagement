@@ -53,6 +53,9 @@
                 <p class="status">
                     {{ vehicle.status }}
                 </p>
+                <a href="{{ url_for('vehicle_details', vehicle_id=vehicle.id) }}">
+    View Details
+</a>
 
             </div>
 

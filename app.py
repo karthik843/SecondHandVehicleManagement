@@ -47,6 +47,155 @@ def home():
 
     return render_template("index.html", vehicles=vehicles)
 
+# Vehicle Details Page
+@app.route("/vehicle/<int:vehicle_id>")
+def vehicle_details(vehicle_id):
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    # Get vehicle details
+    cursor.execute(
+        "SELECT * FROM vehicles WHERE id = %s",
+        (vehicle_id,)
+    )
+
+    vehicle = cursor.fetchone()
+
+    if vehicle is None:
+        cursor.close()
+        connection.close()
+        return "Vehicle not found", 404
+
+    # Get all vehicle photos
+    cursor.execute(
+        "SELECT * FROM vehicle_images WHERE vehicle_id = %s",
+        (vehicle_id,)
+    )
+
+    images = cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "vehicle_details.html",
+        vehicle=vehicle,
+        images=images
+    )
+
+# Submit Customer Enquiry
+@app.route("/submit-enquiry/<int:vehicle_id>", methods=["POST"])
+def submit_enquiry(vehicle_id):
+
+    customer_name = request.form.get("customer_name", "").strip()
+    phone = request.form.get("phone", "").strip()
+    message = request.form.get("message", "").strip()
+
+    # Basic validation
+    if not customer_name or len(phone) != 10 or not phone.isdigit():
+        return "Please enter a valid name and 10-digit phone number.", 400
+
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    # Check whether vehicle exists and is available
+    cursor.execute(
+        "SELECT id FROM vehicles WHERE id = %s AND status = 'Available'",
+        (vehicle_id,)
+    )
+
+    vehicle = cursor.fetchone()
+
+    if vehicle is None:
+        cursor.close()
+        connection.close()
+        return "Vehicle is not available.", 404
+
+    # Save customer enquiry
+    cursor.execute("""
+        INSERT INTO enquiries
+        (vehicle_id, customer_name, phone, message)
+        VALUES (%s, %s, %s, %s)
+    """, (vehicle_id, customer_name, phone, message))
+
+    connection.commit()
+
+    cursor.close()
+    connection.close()
+
+    return redirect(url_for("vehicle_details", vehicle_id=vehicle_id))
+
+
+# Admin Enquiry Dashboard
+@app.route("/admin/enquiries")
+def admin_enquiries():
+
+    # Check admin login
+    if "admin_id" not in session:
+        return redirect(url_for("admin_login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    # Get enquiries with vehicle information
+    cursor.execute("""
+        SELECT
+            e.id,
+            e.customer_name,
+            e.phone,
+            e.message,
+            e.status,
+            e.created_at,
+            v.brand,
+            v.model
+        FROM enquiries e
+        JOIN vehicles v ON e.vehicle_id = v.id
+        ORDER BY e.created_at DESC
+    """)
+
+    enquiries = cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "admin_enquiries.html",
+        enquiries=enquiries
+    )
+
+# Update Customer Enquiry Status
+@app.route("/admin/update-enquiry/<int:enquiry_id>", methods=["POST"])
+def update_enquiry_status(enquiry_id):
+
+    # Check admin login
+    if "admin_id" not in session:
+        return redirect(url_for("admin_login"))
+
+    status = request.form.get("status")
+
+    # Allow only valid statuses
+    if status not in ["New", "Contacted", "Closed"]:
+        return "Invalid enquiry status", 400
+
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        UPDATE enquiries
+        SET status = %s
+        WHERE id = %s
+    """, (status, enquiry_id))
+
+    connection.commit()
+
+    cursor.close()
+    connection.close()
+
+    return redirect(url_for("admin_enquiries"))
+
+
+
 
 # Admin Login
 @app.route("/admin/login", methods=["GET", "POST"])
