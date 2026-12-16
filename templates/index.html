@@ -1,0 +1,74 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Second Hand Vehicle Showroom</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <h1>Second Hand Goods Vehicle Showroom</h1>
+        <p>Find quality used commercial vehicles at affordable prices.</p>
+    </header>
+
+    <div class="container">
+
+        <h2>Available Vehicles</h2>
+
+        <br>
+
+        <div class="vehicle-list">
+
+            {% for vehicle in vehicles %}
+
+            <div class="vehicle-card">
+
+                <h3>{{ vehicle.brand }} {{ vehicle.model }}</h3>
+                {% if vehicle.image_filename %}
+    <img
+        src="{{ url_for('static', filename='uploads/' + vehicle.image_filename) }}"
+        alt="{{ vehicle.brand }} {{ vehicle.model }}"
+        class="vehicle-image"
+    >
+{% endif %}
+
+                <p>Year: {{ vehicle.manufacturing_year }}</p>
+
+                <p>Kilometers: {{ vehicle.kilometers_driven }} km</p>
+
+                <p>Fuel: {{ vehicle.fuel_type }}</p>
+
+                <p>Location: {{ vehicle.location }}</p>
+
+                <p class="price">
+                    ₹{{ vehicle.selling_price }}
+                </p>
+
+                <p class="status">
+                    {{ vehicle.status }}
+                </p>
+
+            </div>
+
+            {% else %}
+
+            <p>No vehicles currently available.</p>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+    <footer>
+        <p>© 2026 Second Hand Goods Vehicle Showroom</p>
+    </footer>
+
+</body>
+</html>

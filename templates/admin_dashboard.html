@@ -1,0 +1,43 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Dashboard</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <h1>Showroom Admin Dashboard</h1>
+        <p>Welcome, {{ session.admin_username }}!</p>
+    </header>
+
+    <div class="container">
+
+        <div class="vehicle-card">
+
+            <h2>Vehicle Management</h2>
+
+            <p>Add and manage showroom vehicles.</p>
+
+            <br>
+
+            <a href="{{ url_for('add_vehicle') }}">
+                Add New Vehicle
+            </a>
+
+        </div>
+
+        <br>
+
+        <a href="{{ url_for('admin_logout') }}">Logout</a>
+
+    </div>
+
+</body>
+</html>
