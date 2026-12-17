@@ -1,12 +1,31 @@
+
 from dotenv import load_dotenv
 import os
 import uuid
+
 from werkzeug.utils import secure_filename
-from flask import Flask, render_template, request, redirect, url_for, session
-from db import get_db_connection
 from werkzeug.security import check_password_hash
+
+from flask import (
+    Flask,
+    render_template,
+    request,
+    redirect,
+    url_for,
+    session
+)
+
+from db import get_db_connection
+
+
+# --------------------------------------------------
+# INITIAL CONFIGURATION
+# --------------------------------------------------
+
 load_dotenv()
+
 app = Flask(__name__)
+
 app.config["UPLOAD_FOLDER"] = os.path.join(
     app.root_path, "static", "uploads"
 )
@@ -17,17 +36,27 @@ os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 
-# Secret key for session security
 app.secret_key = os.getenv("FLASK_SECRET_KEY")
 
-# Customer Homepage
+
+# --------------------------------------------------
+# CUSTOMER HOMEPAGE WITH SEARCH AND FILTERS
+# --------------------------------------------------
+
 @app.route("/")
 def home():
+
+    search = request.args.get("search", "").strip()
+    min_price = request.args.get("min_price", "").strip()
+    max_price = request.args.get("max_price", "").strip()
+    min_year = request.args.get("min_year", "").strip()
+    max_year = request.args.get("max_year", "").strip()
+
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
-    cursor.execute("""
-        SELECT 
+    sql = """
+        SELECT
             v.*,
             (
                 SELECT vi.image_filename
@@ -38,25 +67,65 @@ def home():
             ) AS image_filename
         FROM vehicles v
         WHERE v.status = 'Available'
-    """)
+    """
+
+    params = []
+
+    if search:
+        sql += " AND (v.brand LIKE %s OR v.model LIKE %s)"
+        params.extend([f"%{search}%", f"%{search}%"])
+
+    if min_price:
+        sql += " AND v.selling_price >= %s"
+        params.append(min_price)
+
+    if max_price:
+        sql += " AND v.selling_price <= %s"
+        params.append(max_price)
+
+    if min_year:
+        sql += " AND v.manufacturing_year >= %s"
+        params.append(min_year)
+
+    if max_year:
+        sql += " AND v.manufacturing_year <= %s"
+        params.append(max_year)
+
+    sql += " ORDER BY v.id DESC"
+
+    cursor.execute(sql, tuple(params))
 
     vehicles = cursor.fetchall()
 
     cursor.close()
     connection.close()
 
-    return render_template("index.html", vehicles=vehicles)
+    return render_template(
+        "index.html",
+        vehicles=vehicles,
+        search=search,
+        min_price=min_price,
+        max_price=max_price,
+        min_year=min_year,
+        max_year=max_year
+    )
 
-# Vehicle Details Page
+
+# --------------------------------------------------
+# VEHICLE DETAILS
+# --------------------------------------------------
+
 @app.route("/vehicle/<int:vehicle_id>")
 def vehicle_details(vehicle_id):
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
-    # Get vehicle details
     cursor.execute(
-        "SELECT * FROM vehicles WHERE id = %s",
+        """
+        SELECT * FROM vehicles
+        WHERE id = %s AND status = 'Available'
+        """,
         (vehicle_id,)
     )
 
@@ -65,11 +134,13 @@ def vehicle_details(vehicle_id):
     if vehicle is None:
         cursor.close()
         connection.close()
-        return "Vehicle not found", 404
+        return "Vehicle not found or unavailable", 404
 
-    # Get all vehicle photos
     cursor.execute(
-        "SELECT * FROM vehicle_images WHERE vehicle_id = %s",
+        """
+        SELECT * FROM vehicle_images
+        WHERE vehicle_id = %s
+        """,
         (vehicle_id,)
     )
 
@@ -84,62 +155,86 @@ def vehicle_details(vehicle_id):
         images=images
     )
 
-# Submit Customer Enquiry
+
+# --------------------------------------------------
+# SUBMIT CUSTOMER ENQUIRY
+# --------------------------------------------------
+
 @app.route("/submit-enquiry/<int:vehicle_id>", methods=["POST"])
 def submit_enquiry(vehicle_id):
 
-    customer_name = request.form.get("customer_name", "").strip()
-    phone = request.form.get("phone", "").strip()
-    message = request.form.get("message", "").strip()
+    customer_name = request.form.get(
+        "customer_name", ""
+    ).strip()
 
-    # Basic validation
+    phone = request.form.get(
+        "phone", ""
+    ).strip()
+
+    message = request.form.get(
+        "message", ""
+    ).strip()
+
     if not customer_name or len(phone) != 10 or not phone.isdigit():
         return "Please enter a valid name and 10-digit phone number.", 400
 
     connection = get_db_connection()
     cursor = connection.cursor()
 
-    # Check whether vehicle exists and is available
-    cursor.execute(
-        "SELECT id FROM vehicles WHERE id = %s AND status = 'Available'",
-        (vehicle_id,)
-    )
+    try:
 
-    vehicle = cursor.fetchone()
+        cursor.execute(
+            """
+            SELECT id FROM vehicles
+            WHERE id = %s AND status = 'Available'
+            """,
+            (vehicle_id,)
+        )
 
-    if vehicle is None:
+        vehicle = cursor.fetchone()
+
+        if vehicle is None:
+            return "Vehicle is not available.", 404
+
+        cursor.execute(
+            """
+            INSERT INTO enquiries
+            (vehicle_id, customer_name, phone, message)
+            VALUES (%s, %s, %s, %s)
+            """,
+            (vehicle_id, customer_name, phone, message)
+        )
+
+        connection.commit()
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
         cursor.close()
         connection.close()
-        return "Vehicle is not available.", 404
 
-    # Save customer enquiry
-    cursor.execute("""
-        INSERT INTO enquiries
-        (vehicle_id, customer_name, phone, message)
-        VALUES (%s, %s, %s, %s)
-    """, (vehicle_id, customer_name, phone, message))
-
-    connection.commit()
-
-    cursor.close()
-    connection.close()
-
-    return redirect(url_for("vehicle_details", vehicle_id=vehicle_id))
+    return redirect(
+        url_for("vehicle_details", vehicle_id=vehicle_id)
+    )
 
 
-# Admin Enquiry Dashboard
+# --------------------------------------------------
+# ADMIN ENQUIRIES
+# --------------------------------------------------
+
 @app.route("/admin/enquiries")
 def admin_enquiries():
 
-    # Check admin login
     if "admin_id" not in session:
         return redirect(url_for("admin_login"))
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
-    # Get enquiries with vehicle information
-    cursor.execute("""
+    cursor.execute(
+        """
         SELECT
             e.id,
             e.customer_name,
@@ -152,7 +247,8 @@ def admin_enquiries():
         FROM enquiries e
         JOIN vehicles v ON e.vehicle_id = v.id
         ORDER BY e.created_at DESC
-    """)
+        """
+    )
 
     enquiries = cursor.fetchall()
 
@@ -164,28 +260,33 @@ def admin_enquiries():
         enquiries=enquiries
     )
 
-# Update Customer Enquiry Status
+
+# --------------------------------------------------
+# UPDATE ENQUIRY STATUS
+# --------------------------------------------------
+
 @app.route("/admin/update-enquiry/<int:enquiry_id>", methods=["POST"])
 def update_enquiry_status(enquiry_id):
 
-    # Check admin login
     if "admin_id" not in session:
         return redirect(url_for("admin_login"))
 
     status = request.form.get("status")
 
-    # Allow only valid statuses
     if status not in ["New", "Contacted", "Closed"]:
         return "Invalid enquiry status", 400
 
     connection = get_db_connection()
     cursor = connection.cursor()
 
-    cursor.execute("""
+    cursor.execute(
+        """
         UPDATE enquiries
         SET status = %s
         WHERE id = %s
-    """, (status, enquiry_id))
+        """,
+        (status, enquiry_id)
+    )
 
     connection.commit()
 
@@ -195,9 +296,10 @@ def update_enquiry_status(enquiry_id):
     return redirect(url_for("admin_enquiries"))
 
 
+# --------------------------------------------------
+# ADMIN LOGIN
+# --------------------------------------------------
 
-
-# Admin Login
 @app.route("/admin/login", methods=["GET", "POST"])
 def admin_login():
 
@@ -222,6 +324,7 @@ def admin_login():
         if admin and check_password_hash(
             admin["password_hash"], password
         ):
+
             session["admin_id"] = admin["id"]
             session["admin_username"] = admin["username"]
 
@@ -235,14 +338,37 @@ def admin_login():
     return render_template("admin_login.html")
 
 
-# Admin Dashboard
+# --------------------------------------------------
+# ADMIN DASHBOARD
+# --------------------------------------------------
+
 @app.route("/admin/dashboard")
 def admin_dashboard():
 
     if "admin_id" not in session:
         return redirect(url_for("admin_login"))
 
-    return render_template("admin_dashboard.html")
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    cursor.execute(
+        "SELECT * FROM vehicles ORDER BY id DESC"
+    )
+
+    vehicles = cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "admin_dashboard.html",
+        vehicles=vehicles
+    )
+
+
+# --------------------------------------------------
+# ADD VEHICLE
+# --------------------------------------------------
 
 @app.route("/admin/add-vehicle", methods=["GET", "POST"])
 def add_vehicle():
@@ -281,7 +407,7 @@ def add_vehicle():
         cursor = None
 
         try:
-            # Validate and save uploaded images
+
             for image in images:
 
                 filename = secure_filename(image.filename)
@@ -292,9 +418,13 @@ def add_vehicle():
                 extension = filename.rsplit(".", 1)[1].lower()
 
                 if extension not in ALLOWED_EXTENSIONS:
-                    raise ValueError("Only JPG, JPEG, PNG and WEBP images are allowed.")
+                    raise ValueError(
+                        "Only JPG, JPEG, PNG and WEBP images are allowed."
+                    )
 
-                unique_filename = f"{uuid.uuid4().hex}.{extension}"
+                unique_filename = (
+                    f"{uuid.uuid4().hex}.{extension}"
+                )
 
                 image_path = os.path.join(
                     app.config["UPLOAD_FOLDER"],
@@ -304,42 +434,47 @@ def add_vehicle():
                 image.save(image_path)
                 saved_files.append(image_path)
 
-            # Connect to MySQL
             connection = get_db_connection()
             cursor = connection.cursor()
 
-            # Insert vehicle
-            cursor.execute("""
+            cursor.execute(
+                """
                 INSERT INTO vehicles
-                (brand, model, manufacturing_year,
-                 kilometers_driven, purchase_price,
-                 selling_price, fuel_type, location,
-                 description, status)
+                (
+                    brand, model, manufacturing_year,
+                    kilometers_driven, purchase_price,
+                    selling_price, fuel_type, location,
+                    description, status
+                )
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'Available')
-            """, (
-                brand, model, year, kilometers,
-                purchase_price, selling_price,
-                fuel_type, location, description
-            ))
+                """,
+                (
+                    brand, model, year, kilometers,
+                    purchase_price, selling_price,
+                    fuel_type, location, description
+                )
+            )
 
             vehicle_id = cursor.lastrowid
 
-            # Insert vehicle photo records
             for image_path in saved_files:
 
                 image_filename = os.path.basename(image_path)
 
-                cursor.execute("""
+                cursor.execute(
+                    """
                     INSERT INTO vehicle_images
                     (vehicle_id, image_filename)
                     VALUES (%s, %s)
-                """, (vehicle_id, image_filename))
+                    """,
+                    (vehicle_id, image_filename)
+                )
 
             connection.commit()
 
             return redirect(url_for("admin_dashboard"))
 
-        except Exception as e:
+        except Exception:
 
             if connection and connection.is_connected():
                 connection.rollback()
@@ -356,6 +491,7 @@ def add_vehicle():
             )
 
         finally:
+
             if cursor:
                 cursor.close()
 
@@ -365,7 +501,214 @@ def add_vehicle():
     return render_template("add_vehicle.html")
 
 
-# Admin Logout
+# --------------------------------------------------
+# SALES AND PROFIT DASHBOARD
+# --------------------------------------------------
+
+@app.route("/admin/sales")
+def admin_sales():
+
+    if "admin_id" not in session:
+        return redirect(url_for("admin_login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    cursor.execute(
+        "SELECT COUNT(*) AS total FROM vehicles"
+    )
+    total_vehicles = cursor.fetchone()["total"]
+
+    cursor.execute(
+        """
+        SELECT COUNT(*) AS total
+        FROM vehicles
+        WHERE status = 'Available'
+        """
+    )
+    available_vehicles = cursor.fetchone()["total"]
+
+    cursor.execute(
+        """
+        SELECT COUNT(*) AS total
+        FROM vehicles
+        WHERE status = 'Sold'
+        """
+    )
+    sold_vehicles = cursor.fetchone()["total"]
+
+    cursor.execute(
+        """
+        SELECT COALESCE(SUM(purchase_price), 0) AS total
+        FROM vehicles
+        """
+    )
+    total_purchase = cursor.fetchone()["total"]
+
+    cursor.execute(
+        """
+        SELECT COALESCE(SUM(selling_price), 0) AS total
+        FROM vehicles
+        WHERE status = 'Sold'
+        """
+    )
+    total_sales = cursor.fetchone()["total"]
+
+    cursor.execute(
+        """
+        SELECT COALESCE(SUM(selling_price - purchase_price), 0) AS total
+        FROM vehicles
+        WHERE status = 'Sold'
+        """
+    )
+    total_profit = cursor.fetchone()["total"]
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "admin_sales.html",
+        total_vehicles=total_vehicles,
+        available_vehicles=available_vehicles,
+        sold_vehicles=sold_vehicles,
+        total_purchase=total_purchase,
+        total_sales=total_sales,
+        total_profit=total_profit
+    )
+
+
+# --------------------------------------------------
+# MARK VEHICLE AS SOLD
+# --------------------------------------------------
+
+@app.route("/admin/mark-sold/<int:vehicle_id>", methods=["POST"])
+def mark_vehicle_sold(vehicle_id):
+
+    if "admin_id" not in session:
+        return redirect(url_for("admin_login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    cursor.execute(
+        """
+        UPDATE vehicles
+        SET status = 'Sold'
+        WHERE id = %s AND status = 'Available'
+        """,
+        (vehicle_id,)
+    )
+
+    connection.commit()
+
+    cursor.close()
+    connection.close()
+
+    return redirect(url_for("admin_dashboard"))
+
+
+# --------------------------------------------------
+# EDIT VEHICLE
+# --------------------------------------------------
+
+@app.route("/admin/edit-vehicle/<int:vehicle_id>", methods=["GET", "POST"])
+def edit_vehicle(vehicle_id):
+
+    if "admin_id" not in session:
+        return redirect(url_for("admin_login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    if request.method == "POST":
+
+        brand = request.form["brand"].strip()
+        model = request.form["model"].strip()
+        year = request.form["manufacturing_year"]
+        kilometers = request.form["kilometers_driven"]
+        purchase_price = request.form["purchase_price"]
+        selling_price = request.form["selling_price"]
+        fuel_type = request.form["fuel_type"]
+        location = request.form["location"].strip()
+        description = request.form["description"].strip()
+
+        cursor.execute(
+            """
+            UPDATE vehicles
+            SET brand = %s,
+                model = %s,
+                manufacturing_year = %s,
+                kilometers_driven = %s,
+                purchase_price = %s,
+                selling_price = %s,
+                fuel_type = %s,
+                location = %s,
+                description = %s
+            WHERE id = %s
+            """,
+            (
+                brand, model, year, kilometers,
+                purchase_price, selling_price,
+                fuel_type, location, description,
+                vehicle_id
+            )
+        )
+
+        connection.commit()
+        cursor.close()
+        connection.close()
+
+        return redirect(url_for("admin_dashboard"))
+
+    cursor.execute(
+        "SELECT * FROM vehicles WHERE id = %s",
+        (vehicle_id,)
+    )
+
+    vehicle = cursor.fetchone()
+
+    cursor.close()
+    connection.close()
+
+    if vehicle is None:
+        return "Vehicle not found", 404
+
+    return render_template(
+        "edit_vehicle.html",
+        vehicle=vehicle
+    )
+
+
+# --------------------------------------------------
+# DELETE VEHICLE
+# --------------------------------------------------
+
+@app.route("/admin/delete-vehicle/<int:vehicle_id>", methods=["POST"])
+def delete_vehicle(vehicle_id):
+
+    if "admin_id" not in session:
+        return redirect(url_for("admin_login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    cursor.execute(
+        "DELETE FROM vehicles WHERE id = %s",
+        (vehicle_id,)
+    )
+
+    connection.commit()
+
+    cursor.close()
+    connection.close()
+
+    return redirect(url_for("admin_dashboard"))
+
+
+# --------------------------------------------------
+# ADMIN LOGOUT
+# --------------------------------------------------
+
 @app.route("/admin/logout")
 def admin_logout():
 
@@ -373,6 +716,10 @@ def admin_logout():
 
     return redirect(url_for("admin_login"))
 
+
+# --------------------------------------------------
+# RUN APPLICATION
+# --------------------------------------------------
 
 if __name__ == "__main__":
     app.run(debug=True)

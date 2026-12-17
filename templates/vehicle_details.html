@@ -1,99 +1,163 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Vehicle Details</title>
+    <title>{{ vehicle.brand }} {{ vehicle.model }} - Vehicle Details</title>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
+          href="{{ url_for('static', filename='style.css') }}">
 </head>
 
 <body>
 
-    <header>
-        <h1>{{ vehicle.brand }} {{ vehicle.model }}</h1>
-        <p>Complete Vehicle Information</p>
+    <!-- Header -->
+    <header class="hero">
+        <h1>Second Hand Goods Vehicle Showroom</h1>
+        <p>Vehicle Details and Enquiry</p>
     </header>
 
-    <div class="container">
+    <main>
 
-        <div class="vehicle-card">
+        <a href="{{ url_for('home') }}" class="back-btn">
+            ← Back to Vehicles
+        </a>
 
-            <h2>Vehicle Details</h2>
+        <!-- Vehicle Information -->
+        <section class="details-card">
 
-            <p><strong>Brand:</strong> {{ vehicle.brand }}</p>
-            <p><strong>Model:</strong> {{ vehicle.model }}</p>
-            <p><strong>Year:</strong> {{ vehicle.manufacturing_year }}</p>
-            <p><strong>Kilometers:</strong> {{ vehicle.kilometers_driven }} km</p>
-            <p><strong>Fuel Type:</strong> {{ vehicle.fuel_type }}</p>
-            <p><strong>Location:</strong> {{ vehicle.location }}</p>
+            <h1>{{ vehicle.brand }} {{ vehicle.model }}</h1>
 
-            <p class="price">
-                Selling Price: ₹{{ vehicle.selling_price }}
+            <p class="details-subtitle">
+                Complete Vehicle Information
             </p>
 
-            <h3>Description</h3>
-            <p>{{ vehicle.description }}</p>
+            <h2>Vehicle Photos</h2>
 
-            <h3>Vehicle Photos</h3>
+            <div class="details-gallery">
 
-            {% for image in images %}
-                <img
-                    src="{{ url_for('static', filename='uploads/' + image.image_filename) }}"
-                    alt="Vehicle photo"
-                    class="vehicle-image"
+                {% for image in images %}
+
+                    <img
+                        src="{{ url_for('static', filename='uploads/' + image.image_filename) }}"
+                        alt="{{ vehicle.brand }} {{ vehicle.model }}"
+                        class="detail-image"
+                    >
+
+                {% else %}
+
+                    <p>No photos available.</p>
+
+                {% endfor %}
+
+            </div>
+
+            <h2>Vehicle Specifications</h2>
+
+            <div class="specification-grid">
+
+                <div class="specification">
+                    <span>Brand</span>
+                    <strong>{{ vehicle.brand }}</strong>
+                </div>
+
+                <div class="specification">
+                    <span>Model</span>
+                    <strong>{{ vehicle.model }}</strong>
+                </div>
+
+                <div class="specification">
+                    <span>Manufacturing Year</span>
+                    <strong>{{ vehicle.manufacturing_year }}</strong>
+                </div>
+
+                <div class="specification">
+                    <span>Kilometers Driven</span>
+                    <strong>{{ vehicle.kilometers_driven }} km</strong>
+                </div>
+
+                <div class="specification">
+                    <span>Fuel Type</span>
+                    <strong>{{ vehicle.fuel_type }}</strong>
+                </div>
+
+                <div class="specification">
+                    <span>Location</span>
+                    <strong>{{ vehicle.location }}</strong>
+                </div>
+
+            </div>
+
+            <div class="details-price">
+                <span>Our Selling Price</span>
+                <h2>₹{{ vehicle.selling_price }}</h2>
+            </div>
+
+            <h2>Vehicle Description</h2>
+
+            <p class="description">
+                {{ vehicle.description or "No description available." }}
+            </p>
+
+        </section>
+
+        <!-- Customer Enquiry -->
+        <section class="enquiry-card">
+
+            <h2>Interested in This Vehicle?</h2>
+
+            <p>
+                Fill in your details. Our showroom team will contact you.
+            </p>
+
+            <form method="POST"
+                  action="{{ url_for('submit_enquiry', vehicle_id=vehicle.id) }}">
+
+                <label for="customer_name">Your Name</label>
+
+                <input
+                    type="text"
+                    id="customer_name"
+                    name="customer_name"
+                    placeholder="Enter your name"
+                    required
                 >
-            {% else %}
-                <p>No photos available.</p>
-            {% endfor %}
 
-            <br><br>
+                <label for="phone">Phone Number</label>
 
-<hr>
+                <input
+                    type="tel"
+                    id="phone"
+                    name="phone"
+                    placeholder="Enter your 10-digit phone number"
+                    pattern="[0-9]{10}"
+                    maxlength="10"
+                    required
+                >
 
-<h2>Interested in this Vehicle?</h2>
-<p>Fill in your details. Our showroom team will contact you.</p>
+                <label for="message">Message</label>
 
-<form method="POST"
-      action="{{ url_for('submit_enquiry', vehicle_id=vehicle.id) }}">
+                <textarea
+                    id="message"
+                    name="message"
+                    placeholder="I'm interested in this vehicle..."
+                    rows="4"
+                ></textarea>
 
-    <label>Your Name:</label>
-    <input type="text"
-           name="customer_name"
-           placeholder="Enter your name"
-           required>
+                <button type="submit">
+                    Submit Enquiry
+                </button>
 
-    <br><br>
+            </form>
 
-    <label>Phone Number:</label>
-    <input type="tel"
-           name="phone"
-           placeholder="Enter your phone number"
-           pattern="[0-9]{10}"
-           maxlength="10"
-           required>
+        </section>
 
-    <br><br>
+    </main>
 
-    <label>Message:</label>
-    <textarea name="message"
-              placeholder="I'm interested in this vehicle..."
-              rows="4"></textarea>
-
-    <br><br>
-
-    <button type="submit">Submit Enquiry</button>
-
-</form>
-
-
-            <a href="{{ url_for('home') }}">Back to Home</a>
-
-        </div>
-
-    </div>
+    <footer>
+        <p>© 2026 Second Hand Goods Vehicle Showroom</p>
+    </footer>
 
 </body>
 </html>

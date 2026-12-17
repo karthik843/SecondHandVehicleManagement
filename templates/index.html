@@ -1,74 +1,153 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <title>Second Hand Vehicle Showroom</title>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
+          href="{{ url_for('static', filename='style.css') }}">
 </head>
 
 <body>
 
-    <header>
+    <!-- Header -->
+    <header class="hero">
         <h1>Second Hand Goods Vehicle Showroom</h1>
         <p>Find quality used commercial vehicles at affordable prices.</p>
     </header>
 
-    <div class="container">
+    <!-- Search and Filters -->
+    <main>
 
-        <h2>Available Vehicles</h2>
+        <section class="search-section">
+            <h2>Find Your Vehicle</h2>
 
-        <br>
+            <form method="GET" action="{{ url_for('home') }}">
 
-        <div class="vehicle-list">
+                <input
+                    type="text"
+                    name="search"
+                    placeholder="Search by brand or model"
+                    value="{{ search }}"
+                >
 
-            {% for vehicle in vehicles %}
+                <input
+                    type="number"
+                    name="min_price"
+                    placeholder="Minimum Price"
+                    value="{{ min_price }}"
+                    min="0"
+                >
 
-            <div class="vehicle-card">
+                <input
+                    type="number"
+                    name="max_price"
+                    placeholder="Maximum Price"
+                    value="{{ max_price }}"
+                    min="0"
+                >
 
-                <h3>{{ vehicle.brand }} {{ vehicle.model }}</h3>
-                {% if vehicle.image_filename %}
-    <img
-        src="{{ url_for('static', filename='uploads/' + vehicle.image_filename) }}"
-        alt="{{ vehicle.brand }} {{ vehicle.model }}"
-        class="vehicle-image"
-    >
-{% endif %}
+                <input
+                    type="number"
+                    name="min_year"
+                    placeholder="From Year"
+                    value="{{ min_year }}"
+                    min="1900"
+                >
 
-                <p>Year: {{ vehicle.manufacturing_year }}</p>
+                <input
+                    type="number"
+                    name="max_year"
+                    placeholder="To Year"
+                    value="{{ max_year }}"
+                    min="1900"
+                >
 
-                <p>Kilometers: {{ vehicle.kilometers_driven }} km</p>
+                <button type="submit">Search Vehicles</button>
 
-                <p>Fuel: {{ vehicle.fuel_type }}</p>
+                <a class="clear-btn"
+                   href="{{ url_for('home') }}">Clear Filters</a>
 
-                <p>Location: {{ vehicle.location }}</p>
+            </form>
+        </section>
 
-                <p class="price">
-                    ₹{{ vehicle.selling_price }}
+        <!-- Available Vehicles -->
+        <section class="vehicles-section">
+
+            <h2>Available Vehicles</h2>
+
+            <div class="vehicle-list">
+
+                {% for vehicle in vehicles %}
+
+                <div class="vehicle-card">
+
+                    {% if vehicle.image_filename %}
+                        <img
+                            src="{{ url_for('static', filename='uploads/' + vehicle.image_filename) }}"
+                            alt="{{ vehicle.brand }} {{ vehicle.model }}"
+                            class="vehicle-image"
+                        >
+                    {% else %}
+                        <div class="no-image">
+                            No Image Available
+                        </div>
+                    {% endif %}
+
+                    <div class="vehicle-info">
+
+                        <h3>
+                            {{ vehicle.brand }} {{ vehicle.model }}
+                        </h3>
+
+                        <p>Year: {{ vehicle.manufacturing_year }}</p>
+
+                        <p>
+                            Kilometers: {{ vehicle.kilometers_driven }} km
+                        </p>
+
+                        <p>Fuel: {{ vehicle.fuel_type }}</p>
+
+                        <p>Location: {{ vehicle.location }}</p>
+
+                        <p class="price">
+                            ₹{{ vehicle.selling_price }}
+                        </p>
+
+                        <span class="status">
+                            {{ vehicle.status }}
+                        </span>
+
+                        <a class="details-btn"
+                           href="{{ url_for('vehicle_details', vehicle_id=vehicle.id) }}">
+                            View Details
+                        </a>
+
+                    </div>
+
+                </div>
+
+                {% else %}
+
+                <p class="no-vehicles">
+                    {% if search %}
+                        No vehicles found for "{{ search }}".
+                    {% else %}
+                        No vehicles currently available.
+                    {% endif %}
                 </p>
 
-                <p class="status">
-                    {{ vehicle.status }}
-                </p>
-                <a href="{{ url_for('vehicle_details', vehicle_id=vehicle.id) }}">
-    View Details
-</a>
+                {% endfor %}
 
             </div>
 
-            {% else %}
+        </section>
 
-            <p>No vehicles currently available.</p>
+    </main>
 
-            {% endfor %}
-
-        </div>
-
-    </div>
-
+    <!-- Footer -->
     <footer>
         <p>© 2026 Second Hand Goods Vehicle Showroom</p>
     </footer>
