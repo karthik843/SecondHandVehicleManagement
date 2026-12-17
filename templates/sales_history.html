@@ -1,0 +1,53 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales History</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>Sales History</h1>
+        <p>Complete record of sold vehicles</p>
+
+        <a href="{{ url_for('admin_dashboard') }}">Back to Admin Dashboard</a>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Vehicle</th>
+                    <th>Purchase Price</th>
+                    <th>Actual Selling Price</th>
+                    <th>Profit</th>
+                    <th>Sale Date</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for sale in sales %}
+                <tr>
+                    <td>{{ sale.id }}</td>
+                    <td>{{ sale.brand }} {{ sale.model }}</td>
+                    <td>₹{{ "%.2f"|format(sale.purchase_price) }}</td>
+                    <td>₹{{ "%.2f"|format(sale.actual_selling_price) }}</td>
+                    <td>₹{{ "%.2f"|format(sale.profit) }}</td>
+                    <td>{{ sale.sold_at }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6">No sales records found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+    </div>
+
+</body>
+</html>

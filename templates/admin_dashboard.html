@@ -76,15 +76,26 @@
 
         {% if vehicle.status == 'Available' %}
 
-            <form method="POST"
-                  action="{{ url_for('mark_vehicle_sold', vehicle_id=vehicle.id) }}">
+           <form method="POST"
+      action="{{ url_for('mark_vehicle_sold', vehicle_id=vehicle.id) }}">
 
-                <button type="submit"
-                        onclick="return confirm('Are you sure this vehicle is sold?')">
-                    Mark as Sold
-                </button>
+    <label>Actual Selling Price (₹)</label>
 
-            </form>
+    <input
+        type="number"
+        name="actual_selling_price"
+        min="1"
+        step="0.01"
+        placeholder="Enter actual selling price"
+        required
+    >
+
+    <button type="submit"
+            onclick="return confirm('Are you sure this vehicle is sold?')">
+        Mark as Sold
+    </button>
+
+</form>
 
         {% else %}
 

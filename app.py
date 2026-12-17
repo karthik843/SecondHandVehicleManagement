@@ -94,7 +94,6 @@ def home():
     sql += " ORDER BY v.id DESC"
 
     cursor.execute(sql, tuple(params))
-
     vehicles = cursor.fetchall()
 
     cursor.close()
@@ -182,7 +181,6 @@ def submit_enquiry(vehicle_id):
     cursor = connection.cursor()
 
     try:
-
         cursor.execute(
             """
             SELECT id FROM vehicles
@@ -422,9 +420,7 @@ def add_vehicle():
                         "Only JPG, JPEG, PNG and WEBP images are allowed."
                     )
 
-                unique_filename = (
-                    f"{uuid.uuid4().hex}.{extension}"
-                )
+                unique_filename = f"{uuid.uuid4().hex}.{extension}"
 
                 image_path = os.path.join(
                     app.config["UPLOAD_FOLDER"],
@@ -514,11 +510,13 @@ def admin_sales():
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
+    # Total vehicles
     cursor.execute(
         "SELECT COUNT(*) AS total FROM vehicles"
     )
     total_vehicles = cursor.fetchone()["total"]
 
+    # Available vehicles
     cursor.execute(
         """
         SELECT COUNT(*) AS total
@@ -528,6 +526,7 @@ def admin_sales():
     )
     available_vehicles = cursor.fetchone()["total"]
 
+    # Sold vehicles
     cursor.execute(
         """
         SELECT COUNT(*) AS total
@@ -537,6 +536,7 @@ def admin_sales():
     )
     sold_vehicles = cursor.fetchone()["total"]
 
+    # Total purchase investment
     cursor.execute(
         """
         SELECT COALESCE(SUM(purchase_price), 0) AS total
@@ -545,18 +545,22 @@ def admin_sales():
     )
     total_purchase = cursor.fetchone()["total"]
 
+    # Total actual sales
     cursor.execute(
         """
-        SELECT COALESCE(SUM(selling_price), 0) AS total
+        SELECT COALESCE(SUM(actual_selling_price), 0) AS total
         FROM vehicles
         WHERE status = 'Sold'
         """
     )
     total_sales = cursor.fetchone()["total"]
 
+    # Total actual profit
     cursor.execute(
         """
-        SELECT COALESCE(SUM(selling_price - purchase_price), 0) AS total
+        SELECT COALESCE(
+            SUM(actual_selling_price - purchase_price), 0
+        ) AS total
         FROM vehicles
         WHERE status = 'Sold'
         """
@@ -578,6 +582,45 @@ def admin_sales():
 
 
 # --------------------------------------------------
+# SALES HISTORY
+# --------------------------------------------------
+
+@app.route("/admin/sales-history")
+def sales_history():
+
+    if "admin_id" not in session:
+        return redirect(url_for("admin_login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    cursor.execute(
+        """
+        SELECT
+            id,
+            brand,
+            model,
+            purchase_price,
+            actual_selling_price,
+            (actual_selling_price - purchase_price) AS profit,
+            sold_at
+        FROM vehicles
+        WHERE status = 'Sold'
+        ORDER BY sold_at DESC
+        """
+    )
+
+    sales = cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "sales_history.html",
+        sales=sales
+    )
+
+# --------------------------------------------------
 # MARK VEHICLE AS SOLD
 # --------------------------------------------------
 
@@ -587,22 +630,50 @@ def mark_vehicle_sold(vehicle_id):
     if "admin_id" not in session:
         return redirect(url_for("admin_login"))
 
+    actual_selling_price = request.form.get(
+        "actual_selling_price", ""
+    ).strip()
+
+    if not actual_selling_price:
+        return "Actual selling price is required", 400
+
+    try:
+        actual_selling_price = float(actual_selling_price)
+
+        if actual_selling_price <= 0:
+            return "Enter a valid selling price", 400
+
+    except ValueError:
+        return "Invalid selling price", 400
+
     connection = get_db_connection()
     cursor = connection.cursor()
 
-    cursor.execute(
-        """
-        UPDATE vehicles
-        SET status = 'Sold'
-        WHERE id = %s AND status = 'Available'
-        """,
-        (vehicle_id,)
-    )
+    try:
+        cursor.execute(
+            """
+            UPDATE vehicles
+            SET status = 'Sold',
+                actual_selling_price = %s,
+                sold_at = NOW()
+            WHERE id = %s AND status = 'Available'
+            """,
+            (actual_selling_price, vehicle_id)
+        )
 
-    connection.commit()
+        if cursor.rowcount == 0:
+            connection.rollback()
+            return "Vehicle not found or already sold.", 404
 
-    cursor.close()
-    connection.close()
+        connection.commit()
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        cursor.close()
+        connection.close()
 
     return redirect(url_for("admin_dashboard"))
 
