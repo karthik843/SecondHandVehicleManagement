@@ -2,6 +2,10 @@
 from dotenv import load_dotenv
 import os
 import uuid
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill, Alignment
+from flask import send_file
+from io import BytesIO
 
 from werkzeug.utils import secure_filename
 from werkzeug.security import check_password_hash
@@ -54,7 +58,7 @@ def home():
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
-
+    
     sql = """
         SELECT
             v.*,
@@ -222,17 +226,31 @@ def submit_enquiry(vehicle_id):
 # ADMIN ENQUIRIES
 # --------------------------------------------------
 
+
 @app.route("/admin/enquiries")
 def admin_enquiries():
 
     if "admin_id" not in session:
         return redirect(url_for("admin_login"))
 
+    # Get search and status filter values
+    search = request.args.get("search", "").strip()
+    status = request.args.get("status", "").strip()
+
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
-    cursor.execute(
-        """
+    # Enquiry summary counts
+    cursor.execute("""
+        SELECT
+            COUNT(*) AS total_enquiries,
+            COALESCE(SUM(CASE WHEN status = 'New' THEN 1 ELSE 0 END), 0) AS new_enquiries,
+            COALESCE(SUM(CASE WHEN status = 'Closed' THEN 1 ELSE 0 END), 0) AS closed_enquiries
+        FROM enquiries
+    """)
+    summary = cursor.fetchone()
+
+    query = """
         SELECT
             e.id,
             e.customer_name,
@@ -244,9 +262,32 @@ def admin_enquiries():
             v.model
         FROM enquiries e
         JOIN vehicles v ON e.vehicle_id = v.id
-        ORDER BY e.created_at DESC
+        WHERE 1=1
+    """
+
+    params = []
+
+    # Search by customer name or phone
+    if search:
+        query += """
+            AND (
+                e.customer_name LIKE %s
+                OR e.phone LIKE %s
+                OR v.brand LIKE %s
+                OR v.model LIKE %s
+            )
         """
-    )
+        search_value = "%" + search + "%"
+        params.extend([search_value] * 4)
+
+    # Filter by enquiry status
+    if status:
+        query += " AND e.status = %s"
+        params.append(status)
+
+    query += " ORDER BY e.created_at DESC"
+
+    cursor.execute(query, params)
 
     enquiries = cursor.fetchall()
 
@@ -255,9 +296,11 @@ def admin_enquiries():
 
     return render_template(
         "admin_enquiries.html",
-        enquiries=enquiries
+        enquiries=enquiries,
+        search=search,
+        selected_status=status,
+        summary=summary
     )
-
 
 # --------------------------------------------------
 # UPDATE ENQUIRY STATUS
@@ -284,6 +327,26 @@ def update_enquiry_status(enquiry_id):
         WHERE id = %s
         """,
         (status, enquiry_id)
+    )
+
+    connection.commit()
+
+    cursor.close()
+    connection.close()
+
+    return redirect(url_for("admin_enquiries"))
+@app.route("/admin/delete-enquiry/<int:enquiry_id>", methods=["POST"])
+def delete_enquiry(enquiry_id):
+
+    if "admin_id" not in session:
+        return redirect(url_for("admin_login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    cursor.execute(
+        "DELETE FROM enquiries WHERE id = %s",
+        (enquiry_id,)
     )
 
     connection.commit()
@@ -580,6 +643,136 @@ def admin_sales():
         total_profit=total_profit
     )
 
+
+
+# --------------------------------------------------
+# EXPORT SALES REPORT TO EXCEL
+# --------------------------------------------------
+
+@app.route("/admin/export-sales")
+def export_sales():
+
+    if "admin_id" not in session:
+        return redirect(url_for("admin_login"))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    cursor.execute(
+        """
+        SELECT
+            id,
+            brand,
+            model,
+            purchase_price,
+            actual_selling_price,
+            (actual_selling_price - purchase_price) AS profit,
+            sold_at
+        FROM vehicles
+        WHERE status = 'Sold'
+        ORDER BY sold_at DESC
+        """
+    )
+
+    sales = cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    # Create Excel workbook
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Sales Report"
+
+    # Report title
+    sheet.merge_cells("A1:G1")
+    sheet["A1"] = "SHOWROOM SALES REPORT"
+    sheet["A1"].font = Font(bold=True, size=16)
+    sheet["A1"].alignment = Alignment(horizontal="center")
+
+    # Column headings
+    headers = [
+        "Vehicle ID",
+        "Brand",
+        "Model",
+        "Purchase Price",
+        "Actual Selling Price",
+        "Profit",
+        "Sale Date"
+    ]
+
+    sheet.append([])
+    sheet.append(headers)
+
+    for cell in sheet[3]:
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill(
+            start_color="1F4E78",
+            end_color="1F4E78",
+            fill_type="solid"
+        )
+
+    # Add sales records
+    for sale in sales:
+        sheet.append([
+            sale["id"],
+            sale["brand"],
+            sale["model"],
+            float(sale["purchase_price"]),
+            float(sale["actual_selling_price"] or 0),
+            float(sale["profit"] or 0),
+            sale["sold_at"].strftime("%Y-%m-%d %H:%M:%S")
+            if sale["sold_at"] else ""
+        ])
+
+    # Calculate totals
+    total_purchase = sum(
+        float(sale["purchase_price"]) for sale in sales
+    )
+
+    total_sales = sum(
+        float(sale["actual_selling_price"] or 0) for sale in sales
+    )
+
+    total_profit = sum(
+        float(sale["profit"] or 0) for sale in sales
+    )
+
+    total_row = sheet.max_row + 2
+
+    sheet.cell(total_row, 3, "TOTAL")
+    sheet.cell(total_row, 4, total_purchase)
+    sheet.cell(total_row, 5, total_sales)
+    sheet.cell(total_row, 6, total_profit)
+
+    for cell in sheet[total_row]:
+        cell.font = Font(bold=True)
+
+    # Set column widths
+    widths = {
+        "A": 12,
+        "B": 18,
+        "C": 18,
+        "D": 20,
+        "E": 25,
+        "F": 18,
+        "G": 22
+    }
+
+    for column, width in widths.items():
+        sheet.column_dimensions[column].width = width
+
+    # Prepare Excel file in memory
+    output = BytesIO()
+    workbook.save(output)
+    output.seek(0)
+
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name="Showroom_Sales_Report.xlsx",
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
 
 # --------------------------------------------------
 # SALES HISTORY

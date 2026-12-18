@@ -14,6 +14,65 @@
 
     <header>
         <h1>Customer Enquiries</h1>
+        <div class="row mb-4">
+
+    <div class="col-md-4">
+        <div class="card p-3 shadow-sm">
+            <h5>Total Enquiries</h5>
+            <h2>{{ summary.total_enquiries }}</h2>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card p-3 shadow-sm">
+            <h5>New Enquiries</h5>
+            <h2>{{ summary.new_enquiries }}</h2>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card p-3 shadow-sm">
+            <h5>Closed Enquiries</h5>
+            <h2>{{ summary.closed_enquiries }}</h2>
+        </div>
+    </div>
+
+</div>
+
+<form method="GET" action="{{ url_for('admin_enquiries') }}">
+
+    <input
+        type="text"
+        name="search"
+        placeholder="Search customer, phone or vehicle..."
+        value="{{ search }}"
+    >
+
+    <select name="status">
+        <option value="">All Statuses</option>
+
+        <option value="New"
+            {% if selected_status == 'New' %}selected{% endif %}>
+            New
+        </option>
+
+        <option value="Contacted"
+            {% if selected_status == 'Contacted' %}selected{% endif %}>
+            Contacted
+        </option>
+
+        <option value="Closed"
+            {% if selected_status == 'Closed' %}selected{% endif %}>
+            Closed
+        </option>
+    </select>
+
+    <button type="submit">Search / Filter</button>
+
+    <a href="{{ url_for('admin_enquiries') }}">Clear</a>
+
+</form>
+
         <p>Manage customer enquiries</p>
     </header>
 
@@ -35,43 +94,40 @@
                 <th>Status</th>
             </tr>
 
-            {% for enquiry in enquiries %}
+          
+{% for enquiry in enquiries %}
+<tr>
+    <td>{{ enquiry.id }}</td>
+    <td>{{ enquiry.customer_name }}</td>
+    <td>{{ enquiry.phone }}</td>
+    <td>{{ enquiry.brand }} {{ enquiry.model }}</td>
+    <td>{{ enquiry.message }}</td>
+    <td>{{ enquiry.created_at }}</td>
 
-            <tr>
-                <td>{{ enquiry.id }}</td>
-                <td>{{ enquiry.customer_name }}</td>
-                <td>{{ enquiry.phone }}</td>
-                <td>{{ enquiry.brand }} {{ enquiry.model }}</td>
-                <td>{{ enquiry.message }}</td>
-                <td>{{ enquiry.created_at }}</td>
-                <td>
-    <form method="POST"
-          action="{{ url_for('update_enquiry_status', enquiry_id=enquiry.id) }}">
+    <td>
+        <form method="POST"
+              action="{{ url_for('update_enquiry_status', enquiry_id=enquiry.id) }}"
+              style="display:inline;">
 
-        <select name="status">
-            <option value="New"
-                {% if enquiry.status == 'New' %}selected{% endif %}>
-                New
-            </option>
+            <select name="status">
+                <option value="New" {% if enquiry.status == 'New' %}selected{% endif %}>New</option>
+                <option value="Contacted" {% if enquiry.status == 'Contacted' %}selected{% endif %}>Contacted</option>
+                <option value="Closed" {% if enquiry.status == 'Closed' %}selected{% endif %}>Closed</option>
+            </select>
 
-            <option value="Contacted"
-                {% if enquiry.status == 'Contacted' %}selected{% endif %}>
-                Contacted
-            </option>
+            <button type="submit">Update</button>
+        </form>
 
-            <option value="Closed"
-                {% if enquiry.status == 'Closed' %}selected{% endif %}>
-                Closed
-            </option>
-        </select>
+        <form method="POST"
+              action="{{ url_for('delete_enquiry', enquiry_id=enquiry.id) }}"
+              onsubmit="return confirm('Are you sure you want to delete this enquiry?');"
+              style="display:inline;">
 
-        <button type="submit">Update</button>
-
-    </form>
-</td>
-            </tr>
-
-            {% endfor %}
+            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+        </form>
+    </td>
+</tr>
+{% endfor %}
 
         </table>
 
