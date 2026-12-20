@@ -6,117 +6,188 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}">
 </head>
 
-<body>
+<body class="admin-page">
+    <aside class="admin-sidebar">
 
-    <header>
-        <h1>Showroom Admin Dashboard</h1>
-        <p>Welcome, {{ session.admin_username }}!</p>
-    </header>
+    <h2>Showroom</h2>
 
-    <div class="container">
+    <nav>
+        <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
 
-        <div class="vehicle-card">
+        <a href="{{ url_for('add_vehicle') }}">Add Vehicle</a>
 
-            <h2>Vehicle Management</h2>
-            <p>Add and manage showroom vehicles.</p>
+        <a href="{{ url_for('admin_enquiries') }}">Enquiries</a>
 
-            <br>
+        <a href="{{ url_for('admin_sales') }}">Sales & Profit</a>
 
-            <a href="{{ url_for('add_vehicle') }}">
-                Add New Vehicle
-            </a>
+        <a href="{{ url_for('sales_history') }}">Sales History</a>
 
-            <br><br>
+        <a href="{{ url_for('admin_logout') }}">Logout</a>
+    </nav>
 
-            <a href="{{ url_for('admin_enquiries') }}">
-                View Customer Enquiries
-            </a>
+</aside>
 
-            <br><br>
+<header>
+    <h1>Showroom Admin Dashboard</h1>
+    <p>Welcome, {{ session.admin_username }}!</p>
+</header>
 
-            <a href="{{ url_for('admin_sales') }}">
-                View Sales & Profit Dashboard
-            </a>
+<div class="container">
 
+    <!-- Dashboard Summary -->
+    <h2>Dashboard Overview</h2>
+
+    <div class="dashboard-summary">
+
+        <div class="summary-card">
+            <h3>Total Vehicles</h3>
+            <h2>{{ vehicle_summary.total_vehicles }}</h2>
         </div>
 
-<h2>Manage Vehicles</h2>
+        <div class="summary-card">
+            <h3>Available Vehicles</h3>
+            <h2>{{ vehicle_summary.available_vehicles }}</h2>
+        </div>
 
-{% for vehicle in vehicles %}
+        <div class="summary-card">
+            <h3>Sold Vehicles</h3>
+            <h2>{{ vehicle_summary.sold_vehicles }}</h2>
+        </div>
+
+        <div class="summary-card">
+            <h3>Total Enquiries</h3>
+            <h2>{{ enquiry_summary.total_enquiries }}</h2>
+        </div>
+
+    </div>
+
+    <!-- Dashboard Navigation -->
+    <div class="vehicle-card">
+        <h2>Vehicle Management</h2>
+        <p>Add and manage showroom vehicles.</p>
+
+        <a href="{{ url_for('add_vehicle') }}">Add New Vehicle</a>
+        <br><br>
+
+        <a href="{{ url_for('admin_enquiries') }}">View Customer Enquiries</a>
+        <br><br>
+
+        <a href="{{ url_for('admin_sales') }}">View Sales & Profit Dashboard</a>
+    </div>
+
+    <!-- Recent Enquiries -->
+    <h2>Recent Customer Enquiries</h2>
+
+    {% for enquiry in recent_enquiries %}
+
+    <div class="vehicle-card">
+        <h3>{{ enquiry.customer_name }}</h3>
+        <p>Phone: {{ enquiry.phone }}</p>
+        <p>Vehicle: {{ enquiry.brand }} {{ enquiry.model }}</p>
+        <p>Status: {{ enquiry.status }}</p>
+        <p>Date: {{ enquiry.created_at }}</p>
+    </div>
+
+    {% else %}
+
+    <p>No recent enquiries found.</p>
+
+    {% endfor %}
+
+    <br>
+
+    <a href="{{ url_for('admin_enquiries') }}">View All Enquiries</a>
+
+    <!-- Recent Vehicles -->
+    <h2>Recent Vehicle Listings</h2>
+
+    {% for vehicle in recent_vehicles %}
+
+    <div class="vehicle-card">
+        <h3>{{ vehicle.brand }} {{ vehicle.model }}</h3>
+        <p>Year: {{ vehicle.manufacturing_year }}</p>
+        <p>Price: ₹{{ vehicle.selling_price }}</p>
+        <p>Status: {{ vehicle.status }}</p>
+    </div>
+
+    {% else %}
+
+    <p>No vehicles found.</p>
+
+    {% endfor %}
+
+    <!-- Manage All Vehicles -->
+    <h2>Manage All Vehicles</h2>
+
+    {% for vehicle in vehicles %}
 
     <div class="vehicle-card">
 
         <h3>{{ vehicle.brand }} {{ vehicle.model }}</h3>
 
         <p>Year: {{ vehicle.manufacturing_year }}</p>
-
         <p>Price: ₹{{ vehicle.selling_price }}</p>
-
         <p>Status: {{ vehicle.status }}</p>
 
-<a href="{{ url_for('edit_vehicle', vehicle_id=vehicle.id) }}">
-    Edit Vehicle
-</a>
+        <a href="{{ url_for('edit_vehicle', vehicle_id=vehicle.id) }}">
+            Edit Vehicle
+        </a>
 
+        <form method="POST"
+              action="{{ url_for('delete_vehicle', vehicle_id=vehicle.id) }}"
+              onsubmit="return confirm('Are you sure you want to delete this vehicle?');">
 
-<form method="POST"
-      action="{{ url_for('delete_vehicle', vehicle_id=vehicle.id) }}"
-      onsubmit="return confirm('Are you sure you want to delete this vehicle?');">
+            <button type="submit">Delete Vehicle</button>
+        </form>
 
-    <button type="submit">Delete Vehicle</button>
-
-</form>
-
-<br><br>
-
+        <br>
 
         {% if vehicle.status == 'Available' %}
 
-           <form method="POST"
-      action="{{ url_for('mark_vehicle_sold', vehicle_id=vehicle.id) }}">
+        <form method="POST"
+              action="{{ url_for('mark_vehicle_sold', vehicle_id=vehicle.id) }}">
 
-    <label>Actual Selling Price (₹)</label>
+            <label>Actual Selling Price (₹)</label>
 
-    <input
-        type="number"
-        name="actual_selling_price"
-        min="1"
-        step="0.01"
-        placeholder="Enter actual selling price"
-        required
-    >
+            <input
+                type="number"
+                name="actual_selling_price"
+                min="1"
+                step="0.01"
+                placeholder="Enter actual selling price"
+                required
+            >
 
-    <button type="submit"
-            onclick="return confirm('Are you sure this vehicle is sold?')">
-        Mark as Sold
-    </button>
+            <button type="submit"
+                    onclick="return confirm('Are you sure this vehicle is sold?')">
+                Mark as Sold
+            </button>
 
-</form>
+        </form>
 
         {% else %}
 
-            <p>Vehicle Sold</p>
+        <p>Vehicle Sold</p>
 
         {% endif %}
 
     </div>
 
-{% else %}
+    {% else %}
 
     <p>No vehicles found.</p>
 
-{% endfor %}
+    {% endfor %}
 
+    <br>
 
-        <br>
+    <a href="{{ url_for('admin_logout') }}">Logout</a>
 
-        <a href="{{ url_for('admin_logout') }}">Logout</a>
-
-    </div>
+</div>
 
 </body>
 </html>

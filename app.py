@@ -403,6 +403,8 @@ def admin_login():
 # ADMIN DASHBOARD
 # --------------------------------------------------
 
+
+
 @app.route("/admin/dashboard")
 def admin_dashboard():
 
@@ -412,20 +414,63 @@ def admin_dashboard():
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
+    # Get all vehicles
     cursor.execute(
         "SELECT * FROM vehicles ORDER BY id DESC"
     )
-
     vehicles = cursor.fetchall()
+
+    # Get vehicle summary
+    cursor.execute("""
+        SELECT
+            COUNT(*) AS total_vehicles,
+            COALESCE(SUM(CASE WHEN status = 'Available' THEN 1 ELSE 0 END), 0) AS available_vehicles,
+            COALESCE(SUM(CASE WHEN status = 'Sold' THEN 1 ELSE 0 END), 0) AS sold_vehicles
+        FROM vehicles
+    """)
+
+    vehicle_summary = cursor.fetchone()
+
+    # Get total enquiries
+    cursor.execute("""
+        SELECT COUNT(*) AS total_enquiries
+        FROM enquiries
+    """)
+
+    enquiry_summary = cursor.fetchone()
+
+    # Get the 5 most recent enquiries
+    cursor.execute("""
+        SELECT
+            e.id,
+            e.customer_name,
+            e.phone,
+            e.status,
+            e.created_at,
+            v.brand,
+            v.model
+        FROM enquiries e
+        JOIN vehicles v ON e.vehicle_id = v.id
+        ORDER BY e.created_at DESC
+        LIMIT 5
+    """)
+
+    recent_enquiries = cursor.fetchall()
+
+    # Get the 5 most recent vehicle listings
+    recent_vehicles = vehicles[:5]
 
     cursor.close()
     connection.close()
 
     return render_template(
         "admin_dashboard.html",
-        vehicles=vehicles
+        vehicles=vehicles,
+        recent_enquiries=recent_enquiries,
+        recent_vehicles=recent_vehicles,
+        vehicle_summary=vehicle_summary,
+        enquiry_summary=enquiry_summary
     )
-
 
 # --------------------------------------------------
 # ADD VEHICLE
