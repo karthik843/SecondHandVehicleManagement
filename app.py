@@ -619,61 +619,67 @@ def admin_sales():
     cursor = connection.cursor(dictionary=True)
 
     # Total vehicles
-    cursor.execute(
-        "SELECT COUNT(*) AS total FROM vehicles"
-    )
+    cursor.execute("SELECT COUNT(*) AS total FROM vehicles")
     total_vehicles = cursor.fetchone()["total"]
 
     # Available vehicles
-    cursor.execute(
-        """
+    cursor.execute("""
         SELECT COUNT(*) AS total
         FROM vehicles
         WHERE status = 'Available'
-        """
-    )
+    """)
     available_vehicles = cursor.fetchone()["total"]
 
     # Sold vehicles
-    cursor.execute(
-        """
+    cursor.execute("""
         SELECT COUNT(*) AS total
         FROM vehicles
         WHERE status = 'Sold'
-        """
-    )
+    """)
     sold_vehicles = cursor.fetchone()["total"]
 
     # Total purchase investment
-    cursor.execute(
-        """
+    cursor.execute("""
         SELECT COALESCE(SUM(purchase_price), 0) AS total
         FROM vehicles
-        """
-    )
+    """)
     total_purchase = cursor.fetchone()["total"]
 
     # Total actual sales
-    cursor.execute(
-        """
+    cursor.execute("""
         SELECT COALESCE(SUM(actual_selling_price), 0) AS total
         FROM vehicles
         WHERE status = 'Sold'
-        """
-    )
+    """)
     total_sales = cursor.fetchone()["total"]
 
     # Total actual profit
-    cursor.execute(
-        """
+    cursor.execute("""
         SELECT COALESCE(
             SUM(actual_selling_price - purchase_price), 0
         ) AS total
         FROM vehicles
         WHERE status = 'Sold'
-        """
-    )
+    """)
     total_profit = cursor.fetchone()["total"]
+
+       # Monthly sales and profit
+    cursor.execute("""
+        SELECT
+            DATE_FORMAT(MIN(sold_at), '%b %Y') AS month,
+            COUNT(*) AS vehicles_sold,
+            COALESCE(SUM(actual_selling_price), 0) AS monthly_sales,
+            COALESCE(
+                SUM(actual_selling_price - purchase_price), 0
+            ) AS monthly_profit
+        FROM vehicles
+        WHERE status = 'Sold'
+          AND sold_at IS NOT NULL
+        GROUP BY YEAR(sold_at), MONTH(sold_at)
+        ORDER BY YEAR(sold_at) DESC, MONTH(sold_at) DESC
+    """)
+
+    monthly_sales = cursor.fetchall()
 
     cursor.close()
     connection.close()
@@ -685,10 +691,9 @@ def admin_sales():
         sold_vehicles=sold_vehicles,
         total_purchase=total_purchase,
         total_sales=total_sales,
-        total_profit=total_profit
+        total_profit=total_profit,
+        monthly_sales=monthly_sales
     )
-
-
 
 # --------------------------------------------------
 # EXPORT SALES REPORT TO EXCEL

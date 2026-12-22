@@ -810,3 +810,200 @@ footer {
     color: #64748b;
     font-size: 13px;
 }
+/* RECENT ENQUIRY CARDS */
+
+.admin-page .vehicle-card {
+    line-height: 1.6;
+}
+
+.admin-page .vehicle-card p {
+    font-size: 14px;
+}
+
+.admin-page .vehicle-card h3 {
+    font-size: 19px;
+}
+
+.admin-page .vehicle-card p:last-child {
+    color: #64748b;
+    font-size: 13px;
+}
+/* VEHICLE STATUS BADGES */
+
+.admin-page .status-badge {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.admin-page .status-badge.available {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.admin-page .status-badge.sold {
+    background: #fee2e2;
+    color: #991b1b;
+}
+/* ADMIN ACTION BUTTONS */
+
+.admin-page .vehicle-card a {
+    transition: 0.3s ease;
+    font-weight: 600;
+}
+
+.admin-page .vehicle-card a:hover {
+    background: #1d4ed8;
+    transform: translateY(-2px);
+}
+
+.admin-page .vehicle-card button {
+    transition: 0.3s ease;
+    font-weight: 600;
+}
+
+.admin-page .vehicle-card button:hover {
+    background: #b91c1c;
+}
+/* SIDEBAR LOGOUT BUTTON */
+
+.admin-sidebar nav a.logout-link {
+    background: #991b1b;
+    margin-top: 25px;
+    text-align: center;
+    font-weight: 600;
+}
+
+.admin-sidebar nav a.logout-link:hover {
+    background: #dc2626;
+}
+
+/* SALES DASHBOARD IMPROVEMENTS */
+
+.admin-page .sales-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+    background: white;
+}
+
+.admin-page .sales-table th,
+.admin-page .sales-table td {
+    padding: 14px;
+    text-align: center;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.admin-page .sales-table th {
+    background: #1e293b;
+    color: white;
+}
+
+.admin-page .sales-table tr:hover {
+    background: #f1f5f9;
+}
+
+.admin-page canvas {
+    width: 100% !important;
+    max-height: 350px;
+}
+
+.admin-page .vehicle-card {
+    padding: 25px;
+    margin-bottom: 25px;
+    border-radius: 12px;
+    background: white;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
+}
+
+.admin-page .summary-card {
+    border-radius: 12px;
+    transition: transform 0.2s ease;
+}
+
+.admin-page .summary-card:hover {
+    transform: translateY(-4px);
+}
+
+@media (max-width: 768px) {
+
+    .admin-page .sales-table {
+        font-size: 13px;
+    }
+
+    .admin-page .sales-table th,
+    .admin-page .sales-table td {
+        padding: 8px;
+    }
+
+    .admin-page canvas {
+        max-height: 280px;
+    }
+
+}
+/* SALES DASHBOARD IMPROVEMENTS */
+
+.admin-page .sales-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+    background: white;
+}
+
+.admin-page .sales-table th,
+.admin-page .sales-table td {
+    padding: 14px;
+    text-align: center;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.admin-page .sales-table th {
+    background: #1e293b;
+    color: white;
+}
+
+.admin-page .sales-table tr:hover {
+    background: #f1f5f9;
+}
+
+.admin-page canvas {
+    width: 100% !important;
+    max-height: 350px;
+}
+
+.admin-page .vehicle-card {
+    padding: 25px;
+    margin-bottom: 25px;
+    border-radius: 12px;
+    background: white;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
+}
+
+.admin-page .summary-card {
+    border-radius: 12px;
+    transition: transform 0.2s ease;
+}
+
+.admin-page .summary-card:hover {
+    transform: translateY(-4px);
+}
+
+@media (max-width: 768px) {
+
+    .admin-page .sales-table {
+        font-size: 13px;
+    }
+
+    .admin-page .sales-table th,
+    .admin-page .sales-table td {
+        padding: 8px;
+    }
+
+    .admin-page canvas {
+        max-height: 280px;
+    }
+
+}
+

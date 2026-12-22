@@ -26,7 +26,9 @@
 
         <a href="{{ url_for('sales_history') }}">Sales History</a>
 
-        <a href="{{ url_for('admin_logout') }}">Logout</a>
+        <a href="{{ url_for('admin_logout') }}" class="logout-link">
+    Logout
+</a>
     </nav>
 
 </aside>
@@ -111,7 +113,15 @@
         <h3>{{ vehicle.brand }} {{ vehicle.model }}</h3>
         <p>Year: {{ vehicle.manufacturing_year }}</p>
         <p>Price: ₹{{ vehicle.selling_price }}</p>
-        <p>Status: {{ vehicle.status }}</p>
+        <p>
+    Status:
+
+    {% if vehicle.status == 'Available' %}
+        <span class="status-badge available">Available</span>
+    {% else %}
+        <span class="status-badge sold">Sold</span>
+    {% endif %}
+</p>
     </div>
 
     {% else %}

@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html>
 <head>
@@ -7,54 +7,254 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
+          href="{{ url_for('static', filename='style.css') }}">
 </head>
 
-<body>
+<body class="admin-page">
 
-    <header>
-        <h1>Sales and Profit Dashboard</h1>
-        <a href="{{ url_for('sales_history') }}">
-    View Sales History
-</a>
-        <p>Showroom Business Overview</p>
-    </header>
+<header>
+    <h1>Sales and Profit Dashboard</h1>
+    <p>Showroom Business Overview</p>
 
-    <div class="container">
+    <a href="{{ url_for('sales_history') }}">
+        View Sales History
+    </a>
+</header>
 
-        <h2>Business Summary</h2>
+<div class="container">
 
-        <div class="vehicle-card">
+    <!-- BUSINESS SUMMARY -->
 
-            <h3>Total Vehicles: {{ total_vehicles }}</h3>
+    <h2>Business Summary</h2>
 
-            <h3>Available Vehicles: {{ available_vehicles }}</h3>
+    <div class="dashboard-summary">
 
-            <h3>Sold Vehicles: {{ sold_vehicles }}</h3>
-
-            <hr>
-
-            <h3>Total Purchase Value:
-                ₹{{ total_purchase }}
-            </h3>
-
-            <h3>Total Sales Value:
-                ₹{{ total_sales }}
-            </h3>
-
-            <h2>Total Profit:
-                ₹{{ total_profit }}
-            </h2>
-
+        <div class="summary-card">
+            <h3>Total Vehicles</h3>
+            <h2>{{ total_vehicles }}</h2>
         </div>
 
-        <br>
+        <div class="summary-card">
+            <h3>Available Vehicles</h3>
+            <h2>{{ available_vehicles }}</h2>
+        </div>
 
-        <a href="{{ url_for('admin_dashboard') }}">
-            Back to Admin Dashboard
-        </a>
+        <div class="summary-card">
+            <h3>Sold Vehicles</h3>
+            <h2>{{ sold_vehicles }}</h2>
+        </div>
+
+        <div class="summary-card">
+            <h3>Total Purchase Value</h3>
+            <h2>₹{{ total_purchase }}</h2>
+        </div>
+
+        <div class="summary-card">
+            <h3>Total Sales Value</h3>
+            <h2>₹{{ total_sales }}</h2>
+        </div>
+
+        <div class="summary-card">
+            <h3>Total Profit</h3>
+            <h2>₹{{ total_profit }}</h2>
+        </div>
 
     </div>
 
+
+    <!-- MONTHLY SALES REPORT -->
+
+    <h2>Monthly Sales & Profit Report</h2>
+
+    {% if monthly_sales %}
+
+    <div class="vehicle-card">
+
+        <table class="sales-table">
+
+            <thead>
+                <tr>
+                    <th>Month</th>
+                    <th>Vehicles Sold</th>
+                    <th>Total Sales</th>
+                    <th>Total Profit</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for sale in monthly_sales %}
+
+                <tr>
+                    <td>{{ sale.month }}</td>
+                    <td>{{ sale.vehicles_sold }}</td>
+                    <td>₹{{ sale.monthly_sales }}</td>
+                    <td>₹{{ sale.monthly_profit }}</td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- MONTHLY SALES CHART -->
+
+    <div class="vehicle-card">
+
+        <h2>Monthly Sales Performance</h2>
+
+        <canvas id="monthlySalesChart"></canvas>
+        <h2>Monthly Sales Trend</h2>
+
+<canvas id="monthlyTrendChart"></canvas>
+
+    </div>
+
+    {% else %}
+
+    <div class="vehicle-card">
+        <p>No monthly sales records available yet.</p>
+    </div>
+
+    {% endif %}
+
+
+    <!-- NAVIGATION -->
+
+    <br>
+
+    <a href="{{ url_for('admin_dashboard') }}">
+        Back to Admin Dashboard
+    </a>
+
+</div>
+
+
+```html
+<!-- CHART.JS LIBRARY -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- MONTHLY SALES DATA -->
+<script id="monthly-sales-data" type="application/json">
+    {{ monthly_sales | tojson }}
+</script>
+
+<!-- CHART JAVASCRIPT -->
+<script>
+
+    const monthlySalesElement = document.getElementById("monthly-sales-data");
+
+    if (monthlySalesElement) {
+
+        const monthlySalesData = JSON.parse(
+            monthlySalesElement.textContent
+        );
+
+        const chartMonthLabels = monthlySalesData.map(item => item.month);
+        const chartSalesData = monthlySalesData.map(item => Number(item.monthly_sales));
+        const chartProfitData = monthlySalesData.map(item => Number(item.monthly_profit));
+
+        // CHART 1: MONTHLY SALES AND PROFIT BAR CHART
+
+        const chartCanvas = document.getElementById("monthlySalesChart");
+
+        if (chartCanvas && chartMonthLabels.length > 0) {
+
+            new Chart(chartCanvas, {
+
+                type: "bar",
+
+                data: {
+                    labels: chartMonthLabels,
+
+                    datasets: [
+                        {
+                            label: "Monthly Sales (₹)",
+                            data: chartSalesData,
+                            backgroundColor: "#2563eb"
+                        },
+                        {
+                            label: "Monthly Profit (₹)",
+                            data: chartProfitData,
+                            backgroundColor: "#16a34a"
+                        }
+                    ]
+                },
+
+                options: {
+                    responsive: true,
+
+                    plugins: {
+                        legend: {
+                            position: "top"
+                        }
+                    },
+
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+
+            });
+
+        }
+
+
+        // CHART 2: MONTHLY SALES TREND LINE CHART
+
+        const trendCanvas = document.getElementById("monthlyTrendChart");
+
+        if (trendCanvas && chartMonthLabels.length > 0) {
+
+            new Chart(trendCanvas, {
+
+                type: "line",
+
+                data: {
+                    labels: chartMonthLabels,
+
+                    datasets: [
+                        {
+                            label: "Monthly Sales (₹)",
+                            data: chartSalesData,
+                            borderColor: "#2563eb",
+                            backgroundColor: "rgba(37, 99, 235, 0.15)",
+                            fill: true,
+                            tension: 0.3
+                        }
+                    ]
+                },
+
+                options: {
+                    responsive: true,
+
+                    plugins: {
+                        legend: {
+                            position: "top"
+                        }
+                    },
+
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+
+            });
+
+        }
+
+    }
+
+</script>
+```
 </body>
 </html>
+```
