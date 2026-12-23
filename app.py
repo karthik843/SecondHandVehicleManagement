@@ -20,6 +20,18 @@ from flask import (
 )
 
 from db import get_db_connection
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4, landscape
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.platypus import (
+    SimpleDocTemplate,
+    Table,
+    TableStyle,
+    Paragraph,
+    Spacer
+)
+from reportlab.lib.units import inch
+from datetime import datetime
 
 
 # --------------------------------------------------
@@ -615,11 +627,32 @@ def admin_sales():
     if "admin_id" not in session:
         return redirect(url_for("admin_login"))
 
+    # Get selected date filter
+    selected_period = request.args.get("period", "all")
+
+    # Date filter conditions
+    date_conditions = {
+        "30days": "AND sold_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)",
+        "3months": "AND sold_at >= DATE_SUB(NOW(), INTERVAL 3 MONTH)",
+        "6months": "AND sold_at >= DATE_SUB(NOW(), INTERVAL 6 MONTH)",
+        "year": "AND YEAR(sold_at) = YEAR(CURDATE())",
+        "all": ""
+    }
+
+    # Validate selected filter
+    if selected_period not in date_conditions:
+        selected_period = "all"
+
+    date_condition = date_conditions[selected_period]
+
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
     # Total vehicles
-    cursor.execute("SELECT COUNT(*) AS total FROM vehicles")
+    cursor.execute("""
+        SELECT COUNT(*) AS total
+        FROM vehicles
+    """)
     total_vehicles = cursor.fetchone()["total"]
 
     # Available vehicles
@@ -638,33 +671,37 @@ def admin_sales():
     """)
     sold_vehicles = cursor.fetchone()["total"]
 
-    # Total purchase investment
-    cursor.execute("""
+    # Total purchase value for selected period
+    cursor.execute(f"""
         SELECT COALESCE(SUM(purchase_price), 0) AS total
         FROM vehicles
+        WHERE status = 'Sold'
+        {date_condition}
     """)
     total_purchase = cursor.fetchone()["total"]
 
-    # Total actual sales
-    cursor.execute("""
+    # Total actual sales for selected period
+    cursor.execute(f"""
         SELECT COALESCE(SUM(actual_selling_price), 0) AS total
         FROM vehicles
         WHERE status = 'Sold'
+        {date_condition}
     """)
     total_sales = cursor.fetchone()["total"]
 
-    # Total actual profit
-    cursor.execute("""
+    # Total actual profit for selected period
+    cursor.execute(f"""
         SELECT COALESCE(
             SUM(actual_selling_price - purchase_price), 0
         ) AS total
         FROM vehicles
         WHERE status = 'Sold'
+        {date_condition}
     """)
     total_profit = cursor.fetchone()["total"]
 
-       # Monthly sales and profit
-    cursor.execute("""
+    # Monthly sales and profit for selected period
+    cursor.execute(f"""
         SELECT
             DATE_FORMAT(MIN(sold_at), '%b %Y') AS month,
             COUNT(*) AS vehicles_sold,
@@ -672,10 +709,15 @@ def admin_sales():
             COALESCE(
                 SUM(actual_selling_price - purchase_price), 0
             ) AS monthly_profit
+
         FROM vehicles
+
         WHERE status = 'Sold'
           AND sold_at IS NOT NULL
+          {date_condition}
+
         GROUP BY YEAR(sold_at), MONTH(sold_at)
+
         ORDER BY YEAR(sold_at) DESC, MONTH(sold_at) DESC
     """)
 
@@ -692,7 +734,8 @@ def admin_sales():
         total_purchase=total_purchase,
         total_sales=total_sales,
         total_profit=total_profit,
-        monthly_sales=monthly_sales
+        monthly_sales=monthly_sales,
+        selected_period=selected_period
     )
 
 # --------------------------------------------------
@@ -705,11 +748,26 @@ def export_sales():
     if "admin_id" not in session:
         return redirect(url_for("admin_login"))
 
+    # Get selected date filter
+    selected_period = request.args.get("period", "all")
+
+    date_conditions = {
+        "30days": "AND sold_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)",
+        "3months": "AND sold_at >= DATE_SUB(NOW(), INTERVAL 3 MONTH)",
+        "6months": "AND sold_at >= DATE_SUB(NOW(), INTERVAL 6 MONTH)",
+        "year": "AND YEAR(sold_at) = YEAR(CURDATE())",
+        "all": ""
+    }
+
+    if selected_period not in date_conditions:
+        selected_period = "all"
+
+    date_condition = date_conditions[selected_period]
+
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
-    cursor.execute(
-        """
+    cursor.execute(f"""
         SELECT
             id,
             brand,
@@ -720,9 +778,10 @@ def export_sales():
             sold_at
         FROM vehicles
         WHERE status = 'Sold'
+          AND sold_at IS NOT NULL
+          {date_condition}
         ORDER BY sold_at DESC
-        """
-    )
+    """)
 
     sales = cursor.fetchall()
 
@@ -740,6 +799,19 @@ def export_sales():
     sheet["A1"].font = Font(bold=True, size=16)
     sheet["A1"].alignment = Alignment(horizontal="center")
 
+    # Selected period
+    period_names = {
+        "30days": "Last 30 Days",
+        "3months": "Last 3 Months",
+        "6months": "Last 6 Months",
+        "year": "This Year",
+        "all": "All Time"
+    }
+
+    sheet["A2"] = "Report Period:"
+    sheet["B2"] = period_names[selected_period]
+    sheet["A2"].font = Font(bold=True)
+
     # Column headings
     headers = [
         "Vehicle ID",
@@ -754,7 +826,7 @@ def export_sales():
     sheet.append([])
     sheet.append(headers)
 
-    for cell in sheet[3]:
+    for cell in sheet[4]:
         cell.font = Font(bold=True, color="FFFFFF")
         cell.fill = PatternFill(
             start_color="1F4E78",
@@ -812,7 +884,7 @@ def export_sales():
     for column, width in widths.items():
         sheet.column_dimensions[column].width = width
 
-    # Prepare Excel file in memory
+    # Prepare Excel file
     output = BytesIO()
     workbook.save(output)
     output.seek(0)
@@ -822,6 +894,310 @@ def export_sales():
         as_attachment=True,
         download_name="Showroom_Sales_Report.xlsx",
         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+
+
+# --------------------------------------------------
+# EXPORT SALES REPORT TO PDF
+# --------------------------------------------------
+
+
+# --------------------------------------------------
+# EXPORT PROFESSIONAL SALES REPORT TO PDF
+# --------------------------------------------------
+
+@app.route("/admin/export-sales-pdf")
+def export_sales_pdf():
+
+    if "admin_id" not in session:
+        return redirect(url_for("admin_login"))
+
+    selected_period = request.args.get("period", "all")
+
+    date_conditions = {
+        "30days": "AND sold_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)",
+        "3months": "AND sold_at >= DATE_SUB(NOW(), INTERVAL 3 MONTH)",
+        "6months": "AND sold_at >= DATE_SUB(NOW(), INTERVAL 6 MONTH)",
+        "year": "AND YEAR(sold_at) = YEAR(CURDATE())",
+        "all": ""
+    }
+
+    if selected_period not in date_conditions:
+        selected_period = "all"
+
+    date_condition = date_conditions[selected_period]
+
+    period_names = {
+        "30days": "Last 30 Days",
+        "3months": "Last 3 Months",
+        "6months": "Last 6 Months",
+        "year": "This Year",
+        "all": "All Time"
+    }
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+        cursor.execute(f"""
+            SELECT
+                id,
+                brand,
+                model,
+                purchase_price,
+                actual_selling_price,
+                (actual_selling_price - purchase_price) AS profit,
+                sold_at
+            FROM vehicles
+            WHERE status = 'Sold'
+              AND sold_at IS NOT NULL
+              {date_condition}
+            ORDER BY sold_at DESC
+        """)
+
+        sales = cursor.fetchall()
+
+    finally:
+        cursor.close()
+        connection.close()
+
+    # Calculate totals
+    total_purchase = sum(
+        float(sale["purchase_price"] or 0)
+        for sale in sales
+    )
+
+    total_sales = sum(
+        float(sale["actual_selling_price"] or 0)
+        for sale in sales
+    )
+
+    total_profit = sum(
+        float(sale["profit"] or 0)
+        for sale in sales
+    )
+
+    total_vehicles_sold = len(sales)
+
+    # Create PDF
+    output = BytesIO()
+
+    pdf = SimpleDocTemplate(
+        output,
+        pagesize=landscape(A4),
+        rightMargin=30,
+        leftMargin=30,
+        topMargin=35,
+        bottomMargin=45
+    )
+
+    styles = getSampleStyleSheet()
+
+    styles["Title"].textColor = colors.HexColor("#17365D")
+    styles["Title"].fontSize = 24
+    styles["Title"].leading = 28
+
+    elements = []
+
+    # Showroom heading
+    elements.append(
+        Paragraph(
+            "KARNATAKA VEHICLE ONE",
+            styles["Title"]
+        )
+    )
+
+    elements.append(
+        Paragraph(
+            "SECOND-HAND COMMERCIAL VEHICLE SHOWROOM",
+            styles["Heading2"]
+        )
+    )
+
+    elements.append(
+        Paragraph(
+            "SALES AND PROFIT REPORT",
+            styles["Heading1"]
+        )
+    )
+
+    elements.append(Spacer(1, 12))
+
+    # Report information
+    elements.append(
+        Paragraph(
+            f"<b>Report Period:</b> {period_names[selected_period]}",
+            styles["Normal"]
+        )
+    )
+
+    elements.append(
+        Paragraph(
+            f"<b>Generated On:</b> {datetime.now().strftime('%d-%m-%Y %I:%M %p')}",
+            styles["Normal"]
+        )
+    )
+
+    elements.append(Spacer(1, 18))
+
+    # Sales summary
+    summary_data = [
+        ["VEHICLES SOLD", "TOTAL PURCHASE", "TOTAL SALES", "TOTAL PROFIT"],
+        [
+            str(total_vehicles_sold),
+            f"Rs. {total_purchase:,.2f}",
+            f"Rs. {total_sales:,.2f}",
+            f"Rs. {total_profit:,.2f}"
+        ]
+    ]
+
+    summary_table = Table(
+        summary_data,
+        colWidths=[180, 180, 180, 180]
+    )
+
+    summary_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#17365D")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("BACKGROUND", (0, 1), (-1, 1), colors.HexColor("#EAF1F8")),
+        ("TEXTCOLOR", (0, 1), (-1, 1), colors.HexColor("#17365D")),
+        ("FONTNAME", (0, 0), (-1, -1), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, 0), 9),
+        ("FONTSIZE", (0, 1), (-1, 1), 11),
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("BOX", (0, 0), (-1, -1), 0.8, colors.grey),
+        ("INNERGRID", (0, 0), (-1, -1), 0.5, colors.grey),
+        ("TOPPADDING", (0, 0), (-1, -1), 12),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 12)
+    ]))
+
+    elements.append(summary_table)
+    elements.append(Spacer(1, 25))
+
+    # Vehicle sales table
+    elements.append(
+        Paragraph("VEHICLE SALES DETAILS", styles["Heading2"])
+    )
+
+    elements.append(Spacer(1, 10))
+
+    data = [[
+        "Vehicle ID",
+        "Brand",
+        "Model",
+        "Purchase Price",
+        "Selling Price",
+        "Profit",
+        "Sale Date"
+    ]]
+
+    for sale in sales:
+
+        purchase = float(sale["purchase_price"] or 0)
+        selling = float(sale["actual_selling_price"] or 0)
+        profit = float(sale["profit"] or 0)
+
+        sale_date = (
+            sale["sold_at"].strftime("%d-%m-%Y")
+            if sale["sold_at"] else ""
+        )
+
+        data.append([
+            str(sale["id"]),
+            str(sale["brand"]),
+            str(sale["model"]),
+            f"Rs. {purchase:,.2f}",
+            f"Rs. {selling:,.2f}",
+            f"Rs. {profit:,.2f}",
+            sale_date
+        ])
+
+    if sales:
+        data.append([
+            "",
+            "",
+            "TOTAL",
+            f"Rs. {total_purchase:,.2f}",
+            f"Rs. {total_sales:,.2f}",
+            f"Rs. {total_profit:,.2f}",
+            ""
+        ])
+    else:
+        data.append([
+            "No sales records found for this period.",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+        ])
+
+    table = Table(
+        data,
+        colWidths=[65, 85, 85, 105, 105, 105, 90],
+        repeatRows=1
+    )
+
+    table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#17365D")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [
+            colors.white,
+            colors.HexColor("#EAF1F8")
+        ]),
+        ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
+        ("TOPPADDING", (0, 0), (-1, -1), 9),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 9)
+    ]))
+
+    elements.append(table)
+
+    # Footer and page number
+    def draw_footer(canvas, document):
+
+        canvas.saveState()
+
+        canvas.setStrokeColor(colors.HexColor("#17365D"))
+        canvas.line(30, 30, landscape(A4)[0] - 30, 30)
+
+        canvas.setFont("Helvetica", 8)
+        canvas.setFillColor(colors.grey)
+
+        canvas.drawString(
+            30,
+            18,
+            "KARNATAKA VEHICLE ONE | Sales Report"
+        )
+
+        canvas.drawRightString(
+            landscape(A4)[0] - 30,
+            18,
+            f"Page {document.page}"
+        )
+
+        canvas.restoreState()
+
+    # Generate PDF
+    pdf.build(
+        elements,
+        onFirstPage=draw_footer,
+        onLaterPages=draw_footer
+    )
+
+    output.seek(0)
+
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name="Karnataka_Vehicle_One_Sales_Report.pdf",
+        mimetype="application/pdf"
     )
 
 # --------------------------------------------------
@@ -997,6 +1373,7 @@ def edit_vehicle(vehicle_id):
 # DELETE VEHICLE
 # --------------------------------------------------
 
+
 @app.route("/admin/delete-vehicle/<int:vehicle_id>", methods=["POST"])
 def delete_vehicle(vehicle_id):
 
@@ -1004,20 +1381,51 @@ def delete_vehicle(vehicle_id):
         return redirect(url_for("admin_login"))
 
     connection = get_db_connection()
-    cursor = connection.cursor()
+    cursor = connection.cursor(dictionary=True)
 
-    cursor.execute(
-        "DELETE FROM vehicles WHERE id = %s",
-        (vehicle_id,)
-    )
+    try:
+        # Get image filenames before deleting the vehicle
+        cursor.execute(
+            """
+            SELECT image_filename
+            FROM vehicle_images
+            WHERE vehicle_id = %s
+            """,
+            (vehicle_id,)
+        )
 
-    connection.commit()
+        images = cursor.fetchall()
 
-    cursor.close()
-    connection.close()
+        # Delete vehicle from database
+        cursor.execute(
+            "DELETE FROM vehicles WHERE id = %s",
+            (vehicle_id,)
+        )
+
+        connection.commit()
+
+        # Delete uploaded image files
+        for image in images:
+            filename = image["image_filename"]
+
+            image_path = os.path.join(
+                app.config["UPLOAD_FOLDER"],
+                filename
+            )
+
+            if os.path.isfile(image_path):
+                os.remove(image_path)
+
+    except Exception:
+        connection.rollback()
+        app.logger.exception("Vehicle deletion failed")
+        raise
+
+    finally:
+        cursor.close()
+        connection.close()
 
     return redirect(url_for("admin_dashboard"))
-
 
 # --------------------------------------------------
 # ADMIN LOGOUT

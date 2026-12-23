@@ -23,6 +23,50 @@
 
 <div class="container">
 
+<!-- SALES DATE FILTER -->
+
+<div class="vehicle-card">
+
+    <h2>Filter Sales by Period</h2>
+
+    <form method="GET" action="{{ url_for('admin_sales') }}">
+
+        <label for="period">Select Period:</label>
+
+        <select name="period" id="period" onchange="this.form.submit()">
+
+            <option value="all"
+                {% if selected_period == 'all' %}selected{% endif %}>
+                All Time
+            </option>
+
+            <option value="30days"
+                {% if selected_period == '30days' %}selected{% endif %}>
+                Last 30 Days
+            </option>
+
+            <option value="3months"
+                {% if selected_period == '3months' %}selected{% endif %}>
+                Last 3 Months
+            </option>
+
+            <option value="6months"
+                {% if selected_period == '6months' %}selected{% endif %}>
+                Last 6 Months
+            </option>
+
+            <option value="year"
+                {% if selected_period == 'year' %}selected{% endif %}>
+                This Year
+            </option>
+
+        </select>
+
+    </form>
+
+</div>
+
+
     <!-- BUSINESS SUMMARY -->
 
     <h2>Business Summary</h2>

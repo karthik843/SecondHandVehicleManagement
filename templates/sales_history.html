@@ -16,8 +16,10 @@
         <p>Complete record of sold vehicles</p>
 
         <a href="{{ url_for('admin_dashboard') }}">Back to Admin Dashboard</a>
-        <a href="{{ url_for('export_sales') }}">
-    Download Excel Report
+     <a href="{{ url_for('export_sales_pdf', period=request.args.get('period', 'all')) }}"
+   class="btn btn-danger">
+    Download PDF Report
+</a>
 </a>
 
         <table>
