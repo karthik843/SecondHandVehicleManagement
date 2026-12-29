@@ -53,6 +53,10 @@ os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 
 app.secret_key = os.getenv("FLASK_SECRET_KEY")
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = False
+app.config["PERMANENT_SESSION_LIFETIME"] = 1800
 
 
 # --------------------------------------------------
@@ -373,6 +377,7 @@ def delete_enquiry(enquiry_id):
 # ADMIN LOGIN
 # --------------------------------------------------
 
+
 @app.route("/admin/login", methods=["GET", "POST"])
 def admin_login():
 
@@ -397,6 +402,9 @@ def admin_login():
         if admin and check_password_hash(
             admin["password_hash"], password
         ):
+
+            session.clear()
+            session.permanent = True
 
             session["admin_id"] = admin["id"]
             session["admin_username"] = admin["username"]

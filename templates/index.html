@@ -11,13 +11,34 @@
 </head>
 
 <body>
+    <nav class="navbar">
+
+    <div class="logo">
+        KARNATAKA VEHICLE ONE
+    </div>
+
+    <div class="nav-links">
+        <a href="{{ url_for('home') }}">Home</a>
+        <a href="#vehicles">Available Vehicles</a>
+        <a href="#contact">Contact</a>
+    </div>
+
+</nav>
 
     <!-- Header -->
     <header class="hero">
-        <h1>Second Hand Goods Vehicle Showroom</h1>
-        <p>Find quality used commercial vehicles at affordable prices.</p>
-    </header>
 
+    <div class="hero-content">
+
+        <h1>KARNATAKA VEHICLE ONE</h1>
+
+        <p>Your Trusted Second-Hand Commercial Vehicle Showroom</p>
+
+        <span>Quality Vehicles | Affordable Prices | Trusted Service</span>
+
+    </div>
+
+</header>
     <!-- Search and Filters -->
     <main>
 
@@ -74,7 +95,7 @@
         </section>
 
         <!-- Available Vehicles -->
-        <section class="vehicles-section">
+        <section class="vehicles-section" id="vehicles">
 
             <h2>Available Vehicles</h2>
 
@@ -84,6 +105,7 @@
 
                 <div class="vehicle-card">
 
+    <div class="vehicle-image-container">
                     {% if vehicle.image_filename %}
                         <img
                             src="{{ url_for('static', filename='uploads/' + vehicle.image_filename) }}"
@@ -94,7 +116,9 @@
                         <div class="no-image">
                             No Image Available
                         </div>
-                    {% endif %}
+                                       {% endif %}
+
+    </div>
 
                     <div class="vehicle-info">
 
@@ -148,9 +172,31 @@
     </main>
 
     <!-- Footer -->
-    <footer>
-        <p>© 2026 Second Hand Goods Vehicle Showroom</p>
-    </footer>
+ <footer id="contact">
+    <div class="whatsapp-section">
+
+    <h2>Interested in Buying a Vehicle?</h2>
+
+    <p>Contact KARNATAKA VEHICLE ONE for more details.</p>
+
+    <a
+        href="https://wa.me/91YOURNUMBER"
+        target="_blank"
+        class="whatsapp-btn">
+        Chat With Us on WhatsApp
+    </a>
+
+</div>
+
+    <h2>KARNATAKA VEHICLE ONE</h2>
+
+    <p>Your Trusted Second-Hand Commercial Vehicle Showroom</p>
+
+    <p>📍 Shivamogga, Karnataka</p>
+
+    <p>© 2026 KARNATAKA VEHICLE ONE. All Rights Reserved.</p>
+
+</footer>
 
 </body>
 </html>

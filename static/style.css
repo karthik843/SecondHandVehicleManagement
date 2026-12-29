@@ -117,10 +117,11 @@ button:hover,
 
 .vehicle-list {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 25px;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 150px));
+    justify-content: start;
+    gap: 15px;
+    padding: 0px 0;
 }
-
 
 /* =========================================
    VEHICLE CARDS
@@ -1006,4 +1007,250 @@ footer {
     }
 
 }
+/* Navigation Bar */
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 6%;
+    background: #172554;
+    color: white;
+}
 
+.logo {
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.nav-links {
+    display: flex;
+    gap: 25px;
+}
+
+.nav-links a {
+    color: white;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.nav-links a:hover {
+    color: #fbbf24;
+}
+
+/* Hero Section */
+.hero {
+    background: linear-gradient(135deg, #172554, #2563eb);
+    color: white;
+    text-align: center;
+    padding: 75px 20px;
+}
+
+.hero-content h1 {
+    font-size: 42px;
+    margin-bottom: 15px;
+}
+
+.hero-content p {
+    font-size: 20px;
+}
+
+.hero-content span {
+    display: block;
+    margin-top: 15px;
+    color: #fbbf24;
+}
+
+/* Vehicle Image Container */
+.vehicle-image-container {
+    width: 100%;
+    height: 220px;
+    overflow: hidden;
+    background: #e5e7eb;
+}
+
+.vehicle-image-container .vehicle-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+/* Vehicle Cards */
+/* Vehicle Cards */
+.vehicle-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 350px));
+    justify-content: start;
+    gap: 25px;
+    padding: 20px 0;
+
+}
+
+.vehicle-card {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.10);
+    transition: transform 0.3s ease;
+}
+
+.vehicle-card:hover {
+    transform: translateY(-6px);
+}
+
+.vehicle-info {
+    padding: 20px;
+}
+
+.vehicle-info h3 {
+    font-size: 21px;
+    color: #172554;
+    margin-bottom: 12px;
+}
+
+.vehicle-info p {
+    margin: 9px 0;
+    color: #475569;
+}
+
+.vehicle-info .price {
+    font-size: 24px;
+    font-weight: bold;
+    color: #15803d;
+    margin-top: 15px;
+}
+
+.status {
+    display: inline-block;
+    background: #dcfce7;
+    color: #166534;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    margin: 10px 0;
+}
+
+.details-btn {
+    display: block;
+    text-align: center;
+    background: #1d4ed8;
+    color: white;
+    padding: 12px;
+    border-radius: 7px;
+    text-decoration: none;
+    margin-top: 12px;
+    font-weight: bold;
+}
+
+.details-btn:hover {
+    background: #172554;
+}
+
+.no-image {
+    height: 220px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: #64748b;
+}
+/* Customer Homepage Responsive Design */
+
+@media (max-width: 600px) {
+
+    .navbar {
+        flex-direction: column;
+        gap: 15px;
+        text-align: center;
+    }
+
+    .logo {
+        font-size: 18px;
+    }
+
+    .nav-links {
+        gap: 15px;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .hero-content h1 {
+        font-size: 26px;
+    }
+
+    .hero-content p {
+        font-size: 16px;
+    }
+
+    .vehicle-list {
+        grid-template-columns: 1fr;
+    }
+
+    .vehicle-card {
+        width: 100%;
+    }
+
+}
+/* Modern Search Section */
+
+.search-section {
+    border: 1px solid #e2e8f0;
+}
+
+.search-section h2 {
+    color: #172554;
+    font-size: 25px;
+}
+
+.search-section input {
+    background: #f8fafc;
+    transition: 0.2s;
+}
+
+.search-section input:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.search-section button {
+    background: #2563eb;
+}
+
+.search-section button:hover {
+    background: #172554;
+}
+
+.clear-btn:hover {
+    background: #475569;
+}
+/* WhatsApp Contact Section */
+
+.whatsapp-section {
+    text-align: center;
+    background: #eff6ff;
+    padding: 40px 20px;
+    margin-top: 40px;
+    border-radius: 12px;
+}
+
+.whatsapp-section h2 {
+    color: #172554;
+    margin-bottom: 10px;
+}
+
+.whatsapp-section p {
+    color: #475569;
+    margin-bottom: 20px;
+}
+
+.whatsapp-btn {
+    display: inline-block;
+    background: #16a34a;
+    color: white;
+    padding: 13px 25px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.whatsapp-btn:hover {
+    background: #15803d;
+}
